@@ -55,7 +55,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js"></script>
     
     <style>
-        /* UYGULAMA HİSSİYATI (Mavi seçim alanını kaldırma) */
+        /* UYGULAMA HİSSİYATI */
         * {
             -webkit-user-select: none;
             -moz-user-select: none;
@@ -107,32 +107,29 @@
             background-color: #1e222a;
         }
         
-        .drop-zone-content { min-height: 80px; } /* 64px Resim + 16px Boşluk (Padding) */
+        .drop-zone-content { min-height: 80px; }
 
-        /* SADECE MOBİL CİHAZLAR İÇİN ÖZEL DÜZENLEME (< 640px) */
         @media (max-width: 640px) {
             .draggable-wrapper {
                 width: 48px !important; height: 48px !important;
                 min-width: 48px !important; min-height: 48px !important;
             }
             
-            .drop-zone-content { min-height: 64px; } /* 48px Resim + 16px Boşluk (Padding) */
+            .drop-zone-content { min-height: 64px; }
 
-            /* Mobil havuz dış kapsayıcısını ekranın altına sabitle */
             .mobile-pool-wrapper {
                 position: fixed !important;
                 bottom: 0;
                 left: 0;
                 width: 100%;
-                background-color: #0f1115; /* Arka planla uyumlu zemin */
+                background-color: #0f1115; 
                 padding: 10px 16px 20px 16px !important;
                 z-index: 50;
-                border-top: 1px solid #1f2937; /* Hafif bir üst çizgi */
+                border-top: 1px solid #1f2937;
                 box-shadow: 0 -10px 25px -5px rgba(0,0,0,0.8);
                 margin-top: 0 !important;
             }
 
-            /* Havuzun üstüne bilgilendirici kaydırma yazısı eklendi */
             .mobile-pool-wrapper::before {
                 content: "↔ Fotoğrafları görmek için kaydırın ↔";
                 display: block;
@@ -145,37 +142,31 @@
                 letter-spacing: 0.05em;
             }
 
-            /* Mobil havuz içerik alanı (Yatay kaydırma özelliği verildi) */
             .mobile-pool-content {
-                flex-wrap: nowrap !important; /* Alt satıra inmek yerine yan yana dizilsinler */
-                overflow-x: auto !important; /* Sağa sola kaydırma barı açılsın */
+                flex-wrap: nowrap !important;
+                overflow-x: auto !important;
                 overflow-y: hidden !important;
-                padding-bottom: 12px !important; /* Kaydırma çubuğu için boşluk */
+                padding-bottom: 12px !important;
                 justify-content: flex-start !important;
                 -webkit-overflow-scrolling: touch;
             }
 
-            /* Mobilde Fotoğraf havuzu kaydırma çubuğu özelleştirmesi */
-            .mobile-pool-content::-webkit-scrollbar {
-                height: 8px;
-            }
-            .mobile-pool-content::-webkit-scrollbar-track {
-                background: #1f2937;
-                border-radius: 4px;
-            }
-            .mobile-pool-content::-webkit-scrollbar-thumb {
-                background: #6366f1; /* Havuz barını belirginleştirmek için indigo renk eklendi */
-                border-radius: 4px;
-            }
+            .mobile-pool-content::-webkit-scrollbar { height: 8px; }
+            .mobile-pool-content::-webkit-scrollbar-track { background: #1f2937; border-radius: 4px; }
+            .mobile-pool-content::-webkit-scrollbar-thumb { background: #6366f1; border-radius: 4px; }
 
-            /* Sabitlenen havuzun sitenin altını kapatmaması için ek boşluk */
-            body {
-                padding-bottom: 160px !important; 
-            }
+            body { padding-bottom: 160px !important; }
         }
     </style>
 </head>
 <body class="min-h-screen p-4 sm:p-8 flex flex-col relative">
+
+    <!-- Sürükle ve Bırak Dışarıdan Dosya Yükleme Ekranı (Gizli Overlay) -->
+    <div id="dragDropOverlay" class="fixed inset-0 bg-blue-600/90 backdrop-blur-md z-[20000] hidden flex-col items-center justify-center text-white transition-opacity duration-300 opacity-0 pointer-events-none border-8 border-dashed border-white/50 m-4 rounded-3xl">
+        <svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mb-6 animate-bounce"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <h2 class="text-4xl md:text-5xl font-black mb-2 text-center drop-shadow-lg">Resimleri Buraya Bırak</h2>
+        <p class="text-lg md:text-xl font-medium text-blue-200">Fotoğraflar anında havuza eklenecek</p>
+    </div>
 
     <!-- Özel Toast Bildirim Sistemi -->
     <div id="toast" class="fixed bottom-4 right-4 bg-gray-800 border border-gray-700 text-white px-5 py-3 rounded-xl shadow-2xl transform translate-y-20 opacity-0 transition-all duration-300 z-[9999] flex items-center gap-3">
@@ -272,7 +263,13 @@
                     Geri Koy
                 </button>
 
-                <!-- 7. İndir -->
+                <!-- 7. Paylaş (YENİ) -->
+                <button onclick="shareTierList()" class="bg-pink-600 hover:bg-pink-500 transition-colors h-8 sm:h-[34px] px-2.5 sm:px-3 rounded-lg flex items-center justify-center gap-1 font-medium shadow-md box-border" title="Listeni doğrudan arkadaşlarınla paylaş">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+                    Paylaş
+                </button>
+
+                <!-- 8. İndir -->
                 <button onclick="exportPNG()" class="bg-green-600 hover:bg-green-500 transition-colors h-8 sm:h-[34px] px-2.5 sm:px-3 rounded-lg flex items-center justify-center gap-1 font-medium shadow-md box-border">
                     <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                     İndir
@@ -292,7 +289,7 @@
                 </div>
             </div>
 
-            <!-- Fotoğraf Havuzu (MOBİLDE SABİTLENECEK KISIM) -->
+            <!-- Fotoğraf Havuzu -->
             <div class="mt-2 mobile-pool-wrapper">
                 <div id="imagePool" data-tier-id="pool" class="bg-[#1a1d24] border-2 border-dashed border-gray-700 rounded-2xl p-3 drop-zone-content flex flex-wrap gap-2 items-start justify-start shadow-inner min-h-[90px] mobile-pool-content">
                     <!-- Yüklenen resimler buraya gelecek -->
@@ -368,7 +365,7 @@
         </div>
     </div>
 
-    <script>
+    <script type="module">
         // --- TOAST BİLDİRİM SİSTEMİ ---
         let toastTimeout;
         function showToast(msg, isError = false) {
@@ -390,6 +387,8 @@
             }, 3000);
         }
 
+        window.showToast = showToast; // HTML içerisinden çağırabilmek için window'a eklendi
+
         // --- UYGULAMA DURUMU (STATE) ---
         let state = {
             tiers: [
@@ -401,6 +400,37 @@
             ],
             images: []
         };
+
+        // --- ANONİM VERİTABANINDAN LİNK YÜKLEME ---
+        window.addEventListener('DOMContentLoaded', async () => {
+            const listId = new URLSearchParams(window.location.search).get('id');
+            if (listId) {
+                try {
+                    showToast("Liste bağlantıdan yükleniyor...");
+                    
+                    let data = null;
+                    if (listId.startsWith('bb_')) {
+                        const res = await fetch('https://bytebin.com/' + listId.replace('bb_', ''));
+                        data = await res.json();
+                    } else {
+                        const res = await fetch('https://api.jsonstorage.net/v1/json/' + listId);
+                        data = await res.json();
+                    }
+
+                    if (data && data.state) {
+                        state = data.state;
+                        document.getElementById('main-title').innerText = data.title || "Benim Katman Listem";
+                        renderAll();
+                        showToast("Liste başarıyla yüklendi!");
+                    } else {
+                        showToast("Böyle bir liste bulunamadı.", true);
+                    }
+                } catch (e) {
+                    console.error(e);
+                    showToast("Liste yüklenirken hata oluştu.", true);
+                }
+            }
+        });
 
         // --- HAVUZA GERİ KOY ---
         function putAllBackToPool() {
@@ -417,6 +447,63 @@
                 showToast("Tüm resimler havuza geri konuldu!");
             } else {
                 showToast("Zaten tüm resimler havuzda.", true);
+            }
+        }
+
+        // --- YENİ: PAYLAŞIM ÖZELLİĞİ (AÇIK KAYNAK JSON API - KESİN ÇÖZÜM) ---
+        async function shareTierList() {
+            if (document.activeElement) document.activeElement.blur();
+
+            try {
+                showToast("Paylaşım linki oluşturuluyor, lütfen bekleyin (Birkaç saniye sürebilir)...");
+                
+                const exportData = {
+                    title: document.getElementById('main-title').innerText,
+                    state: state,
+                    updatedAt: Date.now()
+                };
+
+                let listId = '';
+                
+                try {
+                    // Sistem 1: JsonStorage (Ana Sistem)
+                    const res = await fetch('https://api.jsonstorage.net/v1/json', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(exportData)
+                    });
+                    if (!res.ok) throw new Error("API 1 failed");
+                    const resData = await res.json();
+                    listId = resData.uri.split('/').pop();
+                } catch (err1) {
+                    // Sistem 2: ByteBin (Yedek Sistem)
+                    const res2 = await fetch('https://bytebin.com/post', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                        body: JSON.stringify(exportData)
+                    });
+                    if (!res2.ok) throw new Error("API 2 failed");
+                    const resData2 = await res2.json();
+                    listId = "bb_" + resData2.key;
+                }
+
+                // URL'yi Sayfayı Yenilemeden Güncelle
+                const shareUrl = window.location.origin + window.location.pathname + '?id=' + listId;
+                window.history.pushState({}, '', '?id=' + listId);
+
+                // Panoya (Clipboard) Kopyala
+                const el = document.createElement('textarea');
+                el.value = shareUrl;
+                document.body.appendChild(el);
+                el.select();
+                document.execCommand('copy');
+                document.body.removeChild(el);
+
+                showToast("Harika! Link kopyalandı. İstediğin kişiye gönderebilirsin.");
+
+            } catch (err) {
+                console.error("Paylaşım hatası:", err);
+                showToast("Sunucuya ulaşılamadı. Lütfen fotoğrafları azaltıp tekrar deneyin.", true);
             }
         }
 
@@ -442,30 +529,33 @@
             }
         }
 
-        document.getElementById('jsonInput').addEventListener('change', function(e) {
-            const file = e.target.files[0];
-            if (!file) return;
+        const jsonInput = document.getElementById('jsonInput');
+        if (jsonInput) {
+            jsonInput.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
 
-            const reader = new FileReader();
-            reader.onload = (event) => {
-                try {
-                    const data = JSON.parse(event.target.result);
-                    if (data && data.state && Array.isArray(data.state.tiers) && Array.isArray(data.state.images)) {
-                        state = data.state;
-                        document.getElementById('main-title').innerText = data.title || "Benim Katman Listem";
-                        renderAll();
-                        showToast("Liste başarıyla yüklendi!");
-                    } else {
-                        throw new Error("Geçersiz JSON formatı");
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    try {
+                        const data = JSON.parse(event.target.result);
+                        if (data && data.state && Array.isArray(data.state.tiers) && Array.isArray(data.state.images)) {
+                            state = data.state;
+                            document.getElementById('main-title').innerText = data.title || "Benim Katman Listem";
+                            renderAll();
+                            showToast("Liste başarıyla yüklendi!");
+                        } else {
+                            throw new Error("Geçersiz JSON formatı");
+                        }
+                    } catch (err) {
+                        console.error("Yükleme Hatası:", err);
+                        showToast("Dosya okunurken bir sorun oluştu! Geçerli bir liste dosyası seçin.", true);
                     }
-                } catch (err) {
-                    console.error("Yükleme Hatası:", err);
-                    showToast("Dosya okunurken bir sorun oluştu! Geçerli bir liste dosyası seçin.", true);
-                }
-            };
-            reader.readAsText(file);
-            this.value = ''; // Aynı dosyayı tekrar seçebilmek için inputu sıfırla
-        });
+                };
+                reader.readAsText(file);
+                this.value = '';
+            });
+        }
 
         // Dışarıya tıklanınca çarpı (X) butonlarını gizleme
         document.addEventListener('mousedown', hideContextMenuEvent);
@@ -482,35 +572,34 @@
             const tierListEl = document.getElementById('tierList');
             const poolEl = document.getElementById('imagePool');
             
-            // Tabloyu Temizle
             tierListEl.innerHTML = '';
             poolEl.innerHTML = '';
 
-            // Katmanları (Tiers) Oluştur
             state.tiers.forEach((tier, index) => {
                 const isLast = index === state.tiers.length - 1;
                 const borderClass = isLast ? '' : 'border-b border-[#0f1115]';
 
                 const row = document.createElement('div');
-                row.className = `flex min-h-[64px] sm:min-h-[80px] bg-[#1e222a] ${borderClass} group`;
+                row.className = `flex min-h-[64px] sm:min-h-[80px] bg-[#1e222a] ${borderClass} group relative`;
                 row.setAttribute('data-tier-id', tier.id);
 
                 row.innerHTML = `
-                    <div class="w-20 sm:w-24 flex-shrink-0 flex items-center justify-center p-1 sm:p-2 tier-label-container overflow-hidden" 
-                         style="background-color: ${tier.color}; border-right: 2px solid #0f1115;">
-                        <span class="font-bold tier-label text-center break-words leading-tight inline-block" style="font-size: 24px;">${tier.name}</span>
+                    <div class="w-20 sm:w-24 flex-shrink-0 flex items-center justify-center p-1 sm:p-2 tier-label-container overflow-hidden cursor-grab active:cursor-grabbing touch-none" 
+                         style="background-color: ${tier.color}; border-right: 2px solid #0f1115;"
+                         onmousedown="startTierDrag(event, '${tier.id}')" 
+                         ontouchstart="startTierDrag(event, '${tier.id}')"
+                         title="Katmanın yerini değiştirmek için sürükle">
+                        <span class="font-bold tier-label text-center break-words leading-tight inline-block pointer-events-none" style="font-size: 24px;">${tier.name}</span>
                     </div>
                     <div class="flex-1 p-2 flex flex-wrap gap-2 items-start content-start drop-zone-content"></div>
                 `;
                 tierListEl.appendChild(row);
             });
 
-            // Resimleri Yerleştir
             state.images.forEach(imgData => {
                 const wrapper = document.createElement('div');
                 wrapper.className = 'draggable-wrapper relative group';
                 wrapper.setAttribute('data-img-id', imgData.id);
-                // Hover yapınca İsmi tooltipe (başlığa) yazdır
                 wrapper.setAttribute('title', imgData.name || '');
 
                 const imgEl = document.createElement('img');
@@ -522,7 +611,6 @@
                 wrapper.addEventListener('mousedown', startDrag);
                 wrapper.addEventListener('touchstart', startDrag, { passive: false });
 
-                // Sağ tık menüsü
                 wrapper.addEventListener('contextmenu', (e) => {
                     e.preventDefault();
                     showContextMenu(e, imgData.id);
@@ -568,13 +656,124 @@
         }
         window.addEventListener('resize', adjustTierLabelSizes);
 
-        // --- SÜRÜKLE VE BIRAK MANTIĞI (ÖN İZLEMELİ VE YÜKSEK PERFORMANSLI) ---
+        // --- YENİ: KATMAN (TIER) SÜRÜKLE VE BIRAK MANTIĞI ---
+        let tierDragState = null;
+
+        function startTierDrag(e, id) {
+            if (e.type === 'mousedown' && e.button !== 0) return;
+            const targetRow = document.querySelector(`div[data-tier-id="${id}"]`);
+            if (!targetRow) return;
+
+            const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+
+            tierDragState = {
+                id: id,
+                element: targetRow,
+                startY: clientY,
+                isDragging: false,
+                placeholder: null
+            };
+
+            document.addEventListener('mousemove', tierDragMove);
+            document.addEventListener('touchmove', tierDragMove, { passive: false });
+            document.addEventListener('mouseup', endTierDrag);
+            document.addEventListener('touchend', endTierDrag);
+        }
+
+        function tierDragMove(e) {
+            if (!tierDragState) return;
+            const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+
+            if (!tierDragState.isDragging) {
+                const dy = clientY - tierDragState.startY;
+                if (Math.abs(dy) > 5) { // Hassasiyet
+                    tierDragState.isDragging = true;
+                    
+                    // Görsel Yedek (Placeholder) Oluştur
+                    tierDragState.placeholder = document.createElement('div');
+                    tierDragState.placeholder.className = 'w-full bg-[#13151a] border-2 border-dashed border-gray-600 rounded-xl';
+                    tierDragState.placeholder.style.height = `${tierDragState.element.offsetHeight}px`;
+                    
+                    tierDragState.element.parentNode.insertBefore(tierDragState.placeholder, tierDragState.element);
+                    
+                    // Sürüklenen satırı havaya kaldır
+                    tierDragState.element.style.position = 'fixed';
+                    tierDragState.element.style.zIndex = '9000';
+                    tierDragState.element.style.width = `${tierDragState.placeholder.offsetWidth}px`;
+                    tierDragState.element.style.boxShadow = '0 20px 25px -5px rgba(0, 0, 0, 0.5)';
+                    tierDragState.element.style.opacity = '0.9';
+                    
+                    const rect = tierDragState.placeholder.getBoundingClientRect();
+                    tierDragState.offsetY = clientY - rect.top;
+                }
+            }
+
+            if (tierDragState.isDragging) {
+                e.preventDefault();
+                const y = clientY - tierDragState.offsetY;
+                tierDragState.element.style.top = `${y}px`;
+                tierDragState.element.style.left = `${tierDragState.placeholder.getBoundingClientRect().left}px`;
+
+                // Diğer satırlarla yer değiştirme mantığı
+                const siblings = Array.from(document.getElementById('tierList').children).filter(el => el !== tierDragState.element && el !== tierDragState.placeholder);
+                let nextSibling = siblings.find(sibling => {
+                    const box = sibling.getBoundingClientRect();
+                    return clientY < box.top + box.height / 2; // Farenin yarıyı geçip geçmediği kontrolü
+                });
+
+                const parent = document.getElementById('tierList');
+                if (nextSibling) {
+                    parent.insertBefore(tierDragState.placeholder, nextSibling);
+                } else {
+                    parent.appendChild(tierDragState.placeholder);
+                }
+            }
+        }
+
+        function endTierDrag(e) {
+            if (!tierDragState) return;
+            
+            if (tierDragState.isDragging) {
+                // DOM yerleşimini onayla
+                const parent = document.getElementById('tierList');
+                parent.insertBefore(tierDragState.element, tierDragState.placeholder);
+                tierDragState.placeholder.remove();
+                
+                // Stilleri Temizle
+                tierDragState.element.style.position = '';
+                tierDragState.element.style.zIndex = '';
+                tierDragState.element.style.width = '';
+                tierDragState.element.style.top = '';
+                tierDragState.element.style.left = '';
+                tierDragState.element.style.boxShadow = '';
+                tierDragState.element.style.opacity = '';
+
+                // Yeni sıralamayı state'e kaydet
+                const newTiers = [];
+                Array.from(parent.children).forEach(child => {
+                    const id = child.getAttribute('data-tier-id');
+                    const tier = state.tiers.find(t => t.id === id);
+                    if (tier) newTiers.push(tier);
+                });
+                state.tiers = newTiers;
+                renderAll(); // Sınır çizgilerini onarmak için
+            }
+            
+            document.removeEventListener('mousemove', tierDragMove);
+            document.removeEventListener('touchmove', tierDragMove);
+            document.removeEventListener('mouseup', endTierDrag);
+            document.removeEventListener('touchend', endTierDrag);
+            tierDragState = null;
+        }
+
+
+        // --- GÖRSEL (RESİM) SÜRÜKLE VE BIRAK MANTIĞI ---
         let dragState = null;
-        let longPressTimer = null; // Mobilde Uzun Basma Algılayıcı
-        let dragUpdatePending = false; // PERFORMANS İÇİN
+        let longPressTimer = null; 
+        let dragUpdatePending = false; 
 
         function startDrag(e) {
-            if (e.type === 'mousedown' && e.button !== 0) return; // Sadece Sol tık sürüklemeyi başlatır
+            if (e.type === 'mousedown' && e.button !== 0) return; 
             if (e.target.closest('#contextMenu')) return;
 
             const target = e.currentTarget;
@@ -583,12 +782,11 @@
             const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
             const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
 
-            // Mobilde dokunulduğunda uzun basmayı tetikle
             if (e.type === 'touchstart') {
                 longPressTimer = setTimeout(() => {
-                    dragState = null; // Menü açılırsa sürüklemeyi bırak
+                    dragState = null; 
                     showContextMenu(e, id, true);
-                }, 500); // 500ms Basılı Tutunca Açılır
+                }, 500); 
             }
 
             dragState = {
@@ -598,7 +796,7 @@
                 startY: clientY,
                 isDragging: false,
                 clone: null,
-                lastDomUpdate: 0 // PERFORMANS: Hesaplama gecikmesi için eklendi
+                lastDomUpdate: 0 
             };
 
             document.addEventListener('mousemove', dragMove);
@@ -619,7 +817,6 @@
                 
                 if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
                     dragState.isDragging = true;
-                    // Sürükleme başladıysa, uzun basma menüsünü engelle
                     if (longPressTimer) clearTimeout(longPressTimer);
                     
                     const rect = dragState.element.getBoundingClientRect();
@@ -628,10 +825,9 @@
                     const cloneDel = clone.querySelector('.delete-btn');
                     if(cloneDel) cloneDel.remove();
 
-                    // Uçan Klon (Fareyi / Parmağı takip eden görsel)
                     clone.style.position = 'fixed';
-                    clone.style.left = `0px`; // GPU Hızlandırması için sıfırlandı
-                    clone.style.top = `0px`;  // GPU Hızlandırması için sıfırlandı
+                    clone.style.left = `0px`; 
+                    clone.style.top = `0px`;  
                     clone.style.width = `${rect.width}px`;
                     clone.style.height = `${rect.height}px`;
                     clone.style.pointerEvents = 'none'; 
@@ -640,7 +836,6 @@
                     clone.style.opacity = '0.95';
                     clone.style.boxShadow = '0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.3)';
                     
-                    // KASMAYI ÖNLEYEN KISIM: Animasyon gecikmesi (transition) kaldırıldı ve CPU yerine GPU (translate3d) kullanıldı
                     clone.style.transition = 'none'; 
                     clone.style.transform = `translate3d(${rect.left}px, ${rect.top}px, 0) scale(1.1)`;
                     
@@ -649,13 +844,12 @@
                     dragState.offsetX = clientX - rect.left;
                     dragState.offsetY = clientY - rect.top;
 
-                    // Orijinal Görseli Ön İzleme (Ghost) Haline Getir
                     dragState.element.style.opacity = '0.4';
                     dragState.element.style.transform = 'scale(0.95)';
-                    dragState.element.style.border = '2px dashed #60a5fa'; // Mavi kesik çizgi
+                    dragState.element.style.border = '2px dashed #60a5fa'; 
                     dragState.element.style.borderRadius = '0.5rem';
-                    dragState.element.style.transition = 'none'; // Orijinalin de yer değiştirirken kasmasını engeller
-                    dragState.element.style.pointerEvents = 'none'; // PERFORMANS: Altındaki katmanları kolayca algılaması için ghost tıklamaları kapatılır
+                    dragState.element.style.transition = 'none'; 
+                    dragState.element.style.pointerEvents = 'none'; 
                     
                     document.querySelectorAll('.delete-btn').forEach(b => b.classList.add('opacity-0', 'pointer-events-none'));
                 }
@@ -664,7 +858,6 @@
             if (dragState.isDragging) {
                 if (e.cancelable) e.preventDefault(); 
                 
-                // 1. KLON HAREKETİ (GPU ile Kusursuz 60 FPS)
                 if (!dragUpdatePending) {
                     dragUpdatePending = true;
                     requestAnimationFrame(() => {
@@ -677,7 +870,6 @@
                     });
                 }
 
-                // 2. DOM YERLEŞTİRME HESAPLAMASI (Sıfır kasma için yenilendi)
                 const now = Date.now();
                 if (now - dragState.lastDomUpdate > 30) {
                     dragState.lastDomUpdate = now;
@@ -686,11 +878,9 @@
             }
         }
 
-        // PERFORMANS: Ağır DOM hesaplamalarını ayrıştırdık
         function performHeavyDomUpdate(clientX, clientY) {
             if (!dragState || !dragState.element) return;
 
-            // --- CANLI ÖN İZLEME MANTIĞI (O(1) Karmaşıklık - Yüksek Performans) ---
             const targetEl = document.elementFromPoint(clientX, clientY);
             if (!targetEl) return;
 
@@ -703,10 +893,8 @@
             if (dropContent) {
                 const hoveredWrapper = targetEl.closest('.draggable-wrapper');
 
-                // 1. DURUM: Fare başka bir fotoğrafın üzerindeyse
                 if (hoveredWrapper && hoveredWrapper !== dragState.element && hoveredWrapper.parentNode === dropContent) {
                     const box = hoveredWrapper.getBoundingClientRect();
-                    // Farenin fotoğrafın sağında mı solunda mı olduğunu anla
                     const insertBefore = clientX < box.left + box.width / 2;
                     const targetNextSibling = insertBefore ? hoveredWrapper : hoveredWrapper.nextElementSibling;
 
@@ -714,7 +902,6 @@
                         dropContent.insertBefore(dragState.element, targetNextSibling);
                     }
                 } 
-                // 2. DURUM: Fare boşluğa veya katman arkaplanına geldiyse
                 else if (!hoveredWrapper) {
                     let actualLastChild = dropContent.lastElementChild;
                     if (actualLastChild === dragState.element) {
@@ -722,10 +909,8 @@
                     }
 
                     if (!actualLastChild) {
-                        // Kutu tamamen boşsa direkt ekle
                         if (dragState.element.parentNode !== dropContent) dropContent.appendChild(dragState.element);
                     } else {
-                        // Kutu doluysa, farenin son elemandan daha ileride olup olmadığına bak
                         const lastBox = actualLastChild.getBoundingClientRect();
                         if (clientY > lastBox.bottom || (clientY >= lastBox.top && clientX > lastBox.right)) {
                             if (dragState.element.parentNode !== dropContent || dragState.element.nextElementSibling !== null) {
@@ -738,19 +923,12 @@
         }
 
         function endDrag(e) {
-            if (longPressTimer) clearTimeout(longPressTimer); // Parmağını çektiğinde sayacı durdur
+            if (longPressTimer) clearTimeout(longPressTimer); 
             if (!dragState) return;
 
-            if (!dragState.isDragging) {
-                // Sadece tıklandıysa (sürüklenmediyse)
-            } else {
-                const clientX = e.type.includes('touch') ? e.changedTouches[0].clientX : e.clientX;
-                const clientY = e.type.includes('touch') ? e.changedTouches[0].clientY : e.clientY;
-
-                // --- STATE SENKRONİZASYONU ---
+            if (dragState.isDragging) {
                 const newImages = [];
                 
-                // 1. Önce Tier'ları Tara
                 state.tiers.forEach(tier => {
                     const tierDiv = document.querySelector(`div[data-tier-id="${tier.id}"] .drop-zone-content`);
                     if (tierDiv) {
@@ -765,7 +943,6 @@
                     }
                 });
 
-                // 2. Sonra Havuzu Tara
                 const poolDiv = document.getElementById('imagePool');
                 if (poolDiv) {
                     poolDiv.querySelectorAll('.draggable-wrapper').forEach(el => {
@@ -778,24 +955,21 @@
                     });
                 }
 
-                // Listeyi yeni sırasıyla güncelle
                 state.images = newImages;
 
-                // PARTİKÜLLERİ HER ZAMAN GÖRSELİN TAM MERKEZİNDE OLUŞTUR (Garantili Çalışır)
                 const finalRect = dragState.element.getBoundingClientRect();
                 const centerX = finalRect.left + (finalRect.width / 2);
                 const centerY = finalRect.top + (finalRect.height / 2);
                 spawnParticles(centerX, centerY);
             }
 
-            // Klonu Sil ve Orijinali Eski Görünümüne Döndür
             if (dragState.clone) dragState.clone.remove();
             if (dragState.element) {
                 dragState.element.style.opacity = '1';
                 dragState.element.style.transform = '';
                 dragState.element.style.border = '';
-                dragState.element.style.transition = 'transform 0.1s'; // Animasyonu geri ver
-                dragState.element.style.pointerEvents = ''; // PERFORMANS: Tıklamaları geri aç
+                dragState.element.style.transition = 'transform 0.1s'; 
+                dragState.element.style.pointerEvents = ''; 
             }
             
             document.removeEventListener('mousemove', dragMove);
@@ -805,7 +979,6 @@
 
             dragState = null;
             
-            // Sıralamanın temiz kalması için baştan renderla
             if (e.type !== 'mousedown' && e.type !== 'touchstart') {
                 renderAll();
             }
@@ -838,28 +1011,98 @@
             }
         }
 
-        // --- DOSYA YÜKLEME ---
-        document.getElementById('imageInput').addEventListener('change', function(e) {
-            const files = Array.from(e.target.files);
-            
+        // --- YENİ: DOSYA SÜRÜKLE BIRAK YÜKLEMESİ (GİZLİ OVERLAY) ---
+        const dragOverlay = document.getElementById('dragDropOverlay');
+        let overlayCounter = 0;
+
+        window.addEventListener('dragenter', (e) => {
+            e.preventDefault();
+            overlayCounter++;
+            dragOverlay.classList.remove('hidden');
+            requestAnimationFrame(() => dragOverlay.classList.remove('opacity-0'));
+        });
+
+        window.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            overlayCounter--;
+            if (overlayCounter <= 0) {
+                overlayCounter = 0;
+                dragOverlay.classList.add('opacity-0');
+                setTimeout(() => dragOverlay.classList.add('hidden'), 300);
+            }
+        });
+
+        window.addEventListener('dragover', (e) => {
+            e.preventDefault();
+        });
+
+        window.addEventListener('drop', (e) => {
+            e.preventDefault();
+            overlayCounter = 0;
+            dragOverlay.classList.add('opacity-0');
+            setTimeout(() => dragOverlay.classList.add('hidden'), 300);
+
+            if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                processFiles(Array.from(e.dataTransfer.files));
+            }
+        });
+
+        // Görsellerin link paylaşımında veritabanı sınırına (1MB) takılmaması için otomatik sıkıştırma işlemi
+        function compressImage(base64Str, maxWidth = 300, maxHeight = 300) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.src = base64Str;
+                img.onload = () => {
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > maxWidth || h > maxHeight) {
+                        const ratio = Math.min(maxWidth / w, maxHeight / h);
+                        w = w * ratio;
+                        h = h * ratio;
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+                    resolve(canvas.toDataURL('image/webp', 0.6)); // WebP formatında %60 kalite
+                };
+            });
+        }
+
+        // --- DOSYA İŞLEME FONKSİYONU ---
+        function processFiles(files) {
+            let fileAdded = false;
             files.forEach(file => {
                 if (!file.type.startsWith('image/')) return;
-
+                fileAdded = true;
                 const reader = new FileReader();
-                reader.onload = (event) => {
+                reader.onload = async (event) => {
+                    // Resmi sıkıştır (Bulut veritabanına sığması ve hızlı yüklenmesi için)
+                    const compressedBase64 = await compressImage(event.target.result);
+
                     const newImage = {
                         id: 'img_' + Date.now() + Math.random().toString(36).substr(2, 9),
-                        src: event.target.result,
+                        src: compressedBase64,
                         tierId: 'pool',
-                        name: file.name.replace(/\.[^/.]+$/, "") // Dosya uzantısını silerek ismini otomatik al
+                        name: file.name.replace(/\.[^/.]+$/, "") 
                     };
                     state.images.push(newImage);
                     renderAll();
                 };
                 reader.readAsDataURL(file);
             });
-            this.value = '';
-        });
+            if (fileAdded) showToast("Resimler ekleniyor...");
+        }
+
+        // Tıklama ile Yükleme
+        const imageInput = document.getElementById('imageInput');
+        if (imageInput) {
+            imageInput.addEventListener('change', function(e) {
+                processFiles(Array.from(e.target.files));
+                this.value = '';
+            });
+        }
 
         // --- SAĞ TIK / UZUN BASMA MENÜSÜ VE ÖZELLİKLERİ ---
         let selectedMenuImageId = null;
@@ -872,7 +1115,6 @@
             let x = isTouch ? e.touches[0].clientX : e.clientX;
             let y = isTouch ? e.touches[0].clientY : e.clientY;
 
-            // Ekrandan dışarı taşmaması için güvenli alan tespiti
             if (x + menu.offsetWidth > window.innerWidth) x = window.innerWidth - menu.offsetWidth - 10;
             if (y + menu.offsetHeight > window.innerHeight) y = window.innerHeight - menu.offsetHeight - 10;
 
@@ -886,7 +1128,6 @@
 
         function deleteImageFromMenu() {
             if (selectedMenuImageId) {
-                // state'den silme
                 state.images = state.images.filter(img => img.id !== selectedMenuImageId);
                 renderAll();
                 showToast("Resim silindi.");
@@ -1119,7 +1360,7 @@
         const textPreviewSpan = document.getElementById('textPreviewSpan');
         const textPreviewBox = document.getElementById('textPreviewBox');
 
-        if (customTextInput) {
+        if (customTextInput && customTextSize && customTextBg && textPreviewSpan && textPreviewBox) {
             customTextInput.addEventListener('input', (e) => {
                 textPreviewSpan.innerText = e.target.value || 'Yazı';
             });
@@ -1135,12 +1376,14 @@
             const modal = document.getElementById('textModal');
             const modalContent = document.getElementById('textModalContent');
             
-            customTextInput.value = '';
-            textPreviewSpan.innerText = 'Yazı';
-            customTextSize.value = '32';
-            textPreviewSpan.style.fontSize = '32px';
-            customTextBg.value = '#2563eb';
-            textPreviewBox.style.backgroundColor = '#2563eb';
+            if(customTextInput) customTextInput.value = '';
+            if(textPreviewSpan) {
+                textPreviewSpan.innerText = 'Yazı';
+                textPreviewSpan.style.fontSize = '32px';
+            }
+            if(customTextSize) customTextSize.value = '32';
+            if(customTextBg) customTextBg.value = '#2563eb';
+            if(textPreviewBox) textPreviewBox.style.backgroundColor = '#2563eb';
 
             modal.classList.remove('hidden');
             requestAnimationFrame(() => {
@@ -1169,7 +1412,7 @@
                     id: 'textimg_' + Date.now() + Math.random().toString(36).substr(2, 9),
                     src: dataUrl,
                     tierId: 'pool',
-                    name: document.getElementById('customTextInput').value || 'Yazılı Resim' // Yazı eklendiğinde içeriğini isim yap
+                    name: document.getElementById('customTextInput').value || 'Yazılı Resim' 
                 };
                 
                 state.images.push(newImage);
@@ -1181,6 +1424,30 @@
                 showToast("Yazı oluşturulurken bir hata oluştu.", true);
             }
         }
+
+        // JS Modülü (type="module") kullandığımız için fonksiyonları HTML'e bağlıyoruz
+        window.openTextModal = openTextModal;
+        window.closeTextModal = closeTextModal;
+        window.generateTextImage = generateTextImage;
+        window.exportJSON = exportJSON;
+        window.exportPNG = exportPNG;
+        window.openModal = openModal;
+        window.closeModal = closeModal;
+        window.addTierRow = addTierRow;
+        window.saveSettings = saveSettings;
+        window.moveTierUp = moveTierUp;
+        window.moveTierDown = moveTierDown;
+        window.setSwatchColor = setSwatchColor;
+        window.putAllBackToPool = putAllBackToPool;
+        window.shareTierList = shareTierList;
+        window.deleteImageFromMenu = deleteImageFromMenu;
+        window.viewImage = viewImage;
+        window.closeImageViewer = closeImageViewer;
+        window.openRenameModal = openRenameModal;
+        window.closeRenameModal = closeRenameModal;
+        window.saveRename = saveRename;
+        window.startTierDrag = startTierDrag;
+        window.startDrag = startDrag;
 
         // --- BAŞLANGIÇ ---
         renderAll();
