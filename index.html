@@ -263,13 +263,7 @@
                     Geri Koy
                 </button>
 
-                <!-- 7. Paylaş (YENİ) -->
-                <button onclick="shareTierList()" class="bg-pink-600 hover:bg-pink-500 transition-colors h-8 sm:h-[34px] px-2.5 sm:px-3 rounded-lg flex items-center justify-center gap-1 font-medium shadow-md box-border" title="Listeni doğrudan arkadaşlarınla paylaş">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
-                    Paylaş
-                </button>
-
-                <!-- 8. İndir -->
+                <!-- 7. İndir -->
                 <button onclick="exportPNG()" class="bg-green-600 hover:bg-green-500 transition-colors h-8 sm:h-[34px] px-2.5 sm:px-3 rounded-lg flex items-center justify-center gap-1 font-medium shadow-md box-border">
                     <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                     İndir
@@ -401,37 +395,6 @@
             images: []
         };
 
-        // --- ANONİM VERİTABANINDAN LİNK YÜKLEME ---
-        window.addEventListener('DOMContentLoaded', async () => {
-            const listId = new URLSearchParams(window.location.search).get('id');
-            if (listId) {
-                try {
-                    showToast("Liste bağlantıdan yükleniyor...");
-                    
-                    let data = null;
-                    if (listId.startsWith('bb_')) {
-                        const res = await fetch('https://bytebin.com/' + listId.replace('bb_', ''));
-                        data = await res.json();
-                    } else {
-                        const res = await fetch('https://api.jsonstorage.net/v1/json/' + listId);
-                        data = await res.json();
-                    }
-
-                    if (data && data.state) {
-                        state = data.state;
-                        document.getElementById('main-title').innerText = data.title || "Benim Katman Listem";
-                        renderAll();
-                        showToast("Liste başarıyla yüklendi!");
-                    } else {
-                        showToast("Böyle bir liste bulunamadı.", true);
-                    }
-                } catch (e) {
-                    console.error(e);
-                    showToast("Liste yüklenirken hata oluştu.", true);
-                }
-            }
-        });
-
         // --- HAVUZA GERİ KOY ---
         function putAllBackToPool() {
             let hasChanges = false;
@@ -447,63 +410,6 @@
                 showToast("Tüm resimler havuza geri konuldu!");
             } else {
                 showToast("Zaten tüm resimler havuzda.", true);
-            }
-        }
-
-        // --- YENİ: PAYLAŞIM ÖZELLİĞİ (AÇIK KAYNAK JSON API - KESİN ÇÖZÜM) ---
-        async function shareTierList() {
-            if (document.activeElement) document.activeElement.blur();
-
-            try {
-                showToast("Paylaşım linki oluşturuluyor, lütfen bekleyin (Birkaç saniye sürebilir)...");
-                
-                const exportData = {
-                    title: document.getElementById('main-title').innerText,
-                    state: state,
-                    updatedAt: Date.now()
-                };
-
-                let listId = '';
-                
-                try {
-                    // Sistem 1: JsonStorage (Ana Sistem)
-                    const res = await fetch('https://api.jsonstorage.net/v1/json', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(exportData)
-                    });
-                    if (!res.ok) throw new Error("API 1 failed");
-                    const resData = await res.json();
-                    listId = resData.uri.split('/').pop();
-                } catch (err1) {
-                    // Sistem 2: ByteBin (Yedek Sistem)
-                    const res2 = await fetch('https://bytebin.com/post', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                        body: JSON.stringify(exportData)
-                    });
-                    if (!res2.ok) throw new Error("API 2 failed");
-                    const resData2 = await res2.json();
-                    listId = "bb_" + resData2.key;
-                }
-
-                // URL'yi Sayfayı Yenilemeden Güncelle
-                const shareUrl = window.location.origin + window.location.pathname + '?id=' + listId;
-                window.history.pushState({}, '', '?id=' + listId);
-
-                // Panoya (Clipboard) Kopyala
-                const el = document.createElement('textarea');
-                el.value = shareUrl;
-                document.body.appendChild(el);
-                el.select();
-                document.execCommand('copy');
-                document.body.removeChild(el);
-
-                showToast("Harika! Link kopyalandı. İstediğin kişiye gönderebilirsin.");
-
-            } catch (err) {
-                console.error("Paylaşım hatası:", err);
-                showToast("Sunucuya ulaşılamadı. Lütfen fotoğrafları azaltıp tekrar deneyin.", true);
             }
         }
 
@@ -1439,7 +1345,6 @@
         window.moveTierDown = moveTierDown;
         window.setSwatchColor = setSwatchColor;
         window.putAllBackToPool = putAllBackToPool;
-        window.shareTierList = shareTierList;
         window.deleteImageFromMenu = deleteImageFromMenu;
         window.viewImage = viewImage;
         window.closeImageViewer = closeImageViewer;
