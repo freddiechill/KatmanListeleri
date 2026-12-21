@@ -14,7 +14,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
-    <!-- PNG Dışa Aktarım İçin Güvenli Font Gömme -->
+    <!-- PNG Dışa Aktarımda Font Kaybını Önlemek İçin Gömme -->
     <script>
         async function embedFontsForCanvas() {
             try {
@@ -34,7 +34,7 @@
                         const base64 = await new Promise((resolve, reject) => {
                             const reader = new FileReader();
                             reader.onloadend = () => resolve(reader.result);
-                            reader.onerror = () => reject(new Error('Font okunamadı'));
+                            reader.onerror = () => reject(reader.error);
                             reader.readAsDataURL(fontBlob);
                         });
                         urlMap[fontUrl] = base64;
@@ -45,7 +45,7 @@
                 }
                 const style = document.createElement('style');
                 style.id = 'embedded-base64-fonts';
-                style.innerHTML = cssText;
+                style.textContent = cssText;
                 document.head.appendChild(style);
             } catch (err) {
                 console.warn("Font gömme işlemi atlandı:", err);
@@ -54,7 +54,7 @@
         embedFontsForCanvas();
     </script>
 
-    <!-- Sayfanın Birebir Ekran Görüntüsünü Almak İçin Kütüphane -->
+    <!-- Ekran Görüntüsü (PNG) Alma Kütüphanesi -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js"></script>
 
     <style>
@@ -87,6 +87,7 @@
             color: #000000;
             text-shadow: 0px 1px 2px rgba(255, 255, 255, 0.3);
             overflow-wrap: anywhere;
+            word-break: break-word;
         }
 
         /* Özel Scrollbar */
@@ -98,108 +99,120 @@
         input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
         input[type="color"]::-webkit-color-swatch { border: none; border-radius: 0.5rem; }
 
+        /* --- GÖRSEL KARTLARI VE HOVER ÇERÇEVESİ --- */
         .draggable-wrapper {
             width: 64px !important;
             height: 64px !important;
             min-width: 64px !important;
             min-height: 64px !important;
             flex-shrink: 0;
-            transition: transform 0.12s ease;
+            border-radius: 0.6rem;
+            position: relative;
+            transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.14s ease;
             cursor: grab;
         }
-        .draggable-wrapper:hover {
-            transform: translateY(-1px);
+
+        @media (hover: hover) {
+            body:not(.is-dragging-image) .draggable-wrapper:hover {
+                transform: translateY(-2px) scale(1.04);
+                box-shadow:
+                    0 0 0 2px rgba(129, 140, 248, 0.92),
+                    0 8px 18px -4px rgba(0, 0, 0, 0.68),
+                    0 0 14px rgba(99, 102, 241, 0.35);
+                z-index: 2;
+            }
+
+            body:not(.is-dragging-image) .draggable-wrapper:hover .draggable-item {
+                border-color: rgba(199, 210, 254, 0.65);
+            }
         }
+
         .draggable-wrapper:active {
             cursor: grabbing;
+        }
+
+        /* Arama filtresiyle gizlenen görseller DOM'da kalır (veri kaybını önler) */
+        .draggable-wrapper.is-search-hidden {
+            display: none !important;
         }
 
         .draggable-item {
             width: 100%;
             height: 100%;
             object-fit: cover;
-            border-radius: 0.5rem;
+            border-radius: 0.55rem;
+            border: 1px solid rgba(255, 255, 255, 0.06);
             user-select: none;
             -webkit-user-drag: none;
             pointer-events: none;
             box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
             background-color: #1e222a;
+            transition: border-color 0.14s ease;
         }
 
-        .drop-zone-content { min-height: 80px; }
+        .drop-zone-content {
+            min-height: 80px;
+        }
 
-        /* --- ÖZEL GÖRSEL ADI TOOLTIP (SİTE TASARIMINA UYGUN, NOKTASIZ BUZLU CAM BALONU) --- */
+        /* --- ÖZEL GÖRSEL ADI BALONCUĞU (NOKTASIZ, SİTE TASARIMINA UYUMLU) --- */
         #imageTooltip {
             position: fixed;
-            left: 0;
             top: 0;
-            z-index: 12000;
+            left: 0;
+            z-index: 10800;
             pointer-events: none;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            max-width: min(280px, calc(100vw - 24px));
-            padding: 6px 11px;
-            border-radius: 0.65rem;
-            background: rgba(18, 21, 28, 0.94);
-            backdrop-filter: blur(14px) saturate(160%);
-            -webkit-backdrop-filter: blur(14px) saturate(160%);
-            border: 1px solid rgba(255, 255, 255, 0.14);
+            max-width: min(260px, calc(100vw - 24px));
+            padding: 0.38rem 0.72rem;
+            border-radius: 0.7rem;
+            background: rgba(17, 20, 27, 0.94);
+            backdrop-filter: blur(16px) saturate(150%);
+            -webkit-backdrop-filter: blur(16px) saturate(150%);
+            border: 1px solid rgba(255, 255, 255, 0.16);
             box-shadow:
-                0 12px 28px -8px rgba(0, 0, 0, 0.85),
-                0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+                0 14px 32px -6px rgba(0, 0, 0, 0.85),
+                0 0 0 1px rgba(99, 102, 241, 0.12) inset;
             color: #f3f4f6;
             font-family: 'Rubik', sans-serif;
             font-size: 12px;
             font-weight: 500;
             line-height: 1.3;
-            letter-spacing: 0.01em;
             text-align: center;
+            overflow-wrap: anywhere;
             opacity: 0;
-            visibility: hidden;
             transform: translateY(4px) scale(0.96);
-            transition: opacity 0.14s ease, transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.14s ease;
+            transition: opacity 0.14s ease, transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+            visibility: hidden;
         }
 
         #imageTooltip.is-visible {
             opacity: 1;
+            transform: translateY(0) scale(1);
             visibility: visible;
-            transform: translateY(0) scale(1);
         }
 
-        #imageTooltip.place-below {
-            transform: translateY(-4px) scale(0.96);
-        }
-        #imageTooltip.place-below.is-visible {
-            transform: translateY(0) scale(1);
-        }
-
-        #imageTooltipText {
-            overflow-wrap: anywhere;
-        }
-
-        #imageTooltipArrow {
+        #imageTooltip::after {
+            content: '';
             position: absolute;
+            left: var(--arrow-x, 50%);
+            bottom: -5px;
             width: 8px;
             height: 8px;
-            background: rgba(18, 21, 28, 0.94);
+            background: rgba(17, 20, 27, 0.94);
+            border-right: 1px solid rgba(255, 255, 255, 0.16);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.16);
             transform: translateX(-50%) rotate(45deg);
-            bottom: -4.5px;
-            left: 50%;
-            border-right: 1px solid rgba(255, 255, 255, 0.14);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.14);
         }
 
-        #imageTooltip.place-below #imageTooltipArrow {
+        #imageTooltip.is-below::after {
             bottom: auto;
-            top: -4.5px;
+            top: -5px;
             border-right: none;
             border-bottom: none;
-            border-left: 1px solid rgba(255, 255, 255, 0.14);
-            border-top: 1px solid rgba(255, 255, 255, 0.14);
+            border-left: 1px solid rgba(255, 255, 255, 0.16);
+            border-top: 1px solid rgba(255, 255, 255, 0.16);
         }
 
-        /* --- YÜZER / SABİT GÖRSEL HAVUZU SİSTEMİ --- */
+        /* --- SABİT VE YÜZER GÖRSEL HAVUZU --- */
         .pool-widget {
             display: flex;
             flex-direction: column;
@@ -211,6 +224,7 @@
             overflow: hidden;
         }
 
+        /* Tailwind CDN önceliğine karşı güvenli gizleme */
         .pool-widget.hidden {
             display: none !important;
         }
@@ -219,7 +233,7 @@
             transition: none !important;
         }
 
-        /* Sabit (normal akış) mod */
+        /* Sabit mod */
         .pool-widget.mode-docked {
             position: relative;
             width: 100%;
@@ -227,11 +241,20 @@
             border: 2px dashed #374151;
         }
 
+        .pool-widget.mode-docked .pool-header {
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        .pool-widget.mode-docked .pool-header:hover {
+            border-bottom-color: rgba(255, 255, 255, 0.14);
+        }
+
         /* Yüzer mod ortak buzlu cam efekti */
         .pool-widget.is-floating {
             position: fixed;
             z-index: 45;
-            background: rgba(20, 23, 30, 0.80);
+            background: rgba(20, 23, 30, 0.8);
             backdrop-filter: blur(22px) saturate(150%);
             -webkit-backdrop-filter: blur(22px) saturate(150%);
             border: 1px solid rgba(255, 255, 255, 0.14);
@@ -241,7 +264,7 @@
             border-radius: 1.25rem;
         }
 
-        /* Alt ortalanmış Dock modu */
+        /* Alt ortaya hizalanmış yüzer dock */
         .pool-widget.mode-float-dock {
             bottom: 14px;
             left: 50%;
@@ -249,48 +272,45 @@
             width: min(calc(100vw - 24px), 896px);
         }
 
-        /* Serbest yüzer pencere (PiP) modu */
+        /* Serbest yüzer pencere (PiP) */
         .pool-widget.mode-float-free {
             transform: none;
-            min-width: 260px;
+            min-width: 240px;
             min-height: 124px;
         }
 
-        /* Görsel sürüklenirken hafif şeffaflaşma (Ghost Mode) */
+        /* Görsel sürüklerken arkadaki katmanları görebilmek için hafif saydamlaşma */
         body.is-dragging-image .pool-widget.is-floating:not(.is-drop-target) {
-            opacity: 0.72;
+            opacity: 0.68;
         }
 
-        /* Görsel havuzun üzerine getirildiğinde */
+        /* Görsel havuza bırakılırken hafif vurgu */
         .pool-widget.is-drop-target {
-            border-color: rgba(129, 140, 248, 0.55) !important;
+            border-color: rgba(129, 140, 248, 0.82) !important;
+            box-shadow:
+                0 24px 60px -12px rgba(67, 56, 202, 0.35),
+                0 0 0 2px rgba(129, 140, 248, 0.28) !important;
             opacity: 1 !important;
         }
 
-        /* Dar serbest yüzer pencere sıkışma önleme */
-        .pool-widget.is-compact-width .pool-compact-hide {
-            display: none !important;
-        }
-        .pool-widget.is-compact-width .pool-header.search-is-open #poolCountBadge {
-            display: none;
-        }
-
-        /* Üst tutamaç çubuğu */
+        /* Üst şerit / tutamaç */
         .pool-header {
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 0.5rem;
-            padding: 0.5rem 0.75rem;
+            padding: 0.48rem 0.72rem;
             background: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.01) 100%);
             border-bottom: 1px solid rgba(255, 255, 255, 0.07);
             flex-shrink: 0;
+            transition: border-color 0.15s ease;
         }
 
         .pool-widget.is-floating .pool-header {
             cursor: grab;
             touch-action: none;
         }
+
         .pool-widget.is-floating .pool-header:active {
             cursor: grabbing;
         }
@@ -305,6 +325,7 @@
             justify-content: center;
             gap: 0.3rem;
             height: 26px;
+            min-width: 26px;
             padding: 0 0.5rem;
             border-radius: 0.5rem;
             font-size: 11px;
@@ -316,123 +337,92 @@
             cursor: pointer;
             flex-shrink: 0;
         }
+
+        .pool-btn.hidden {
+            display: none !important;
+        }
+
         .pool-btn:hover {
             background: rgba(255, 255, 255, 0.14);
             color: #ffffff;
             border-color: rgba(255, 255, 255, 0.18);
         }
+
         .pool-btn.active {
             background: rgba(99, 102, 241, 0.28);
             border-color: rgba(129, 140, 248, 0.55);
             color: #e0e7ff;
         }
-        .pool-btn.hidden {
+
+        /* Dar serbest pencerede buton yazılarını gizle */
+        .pool-widget.is-compact .pool-compact-hide {
             display: none !important;
+        }
+
+        .pool-widget.is-compact .pool-btn {
+            padding: 0 0.38rem;
         }
 
         /* Açılır kapanır görsel arama alanı */
         .pool-search-wrap {
             display: flex;
             align-items: center;
+            gap: 0.25rem;
             min-width: 0;
-            flex: 0 1 auto;
         }
 
-        .pool-search-wrap.is-open {
-            flex: 1 1 auto;
-            max-width: 240px;
-        }
-
-        .pool-search-btn {
-            width: 26px;
-            padding: 0;
-        }
-
-        .pool-search-wrap.is-open .pool-search-btn {
-            background: rgba(99, 102, 241, 0.28);
-            border-color: rgba(129, 140, 248, 0.55);
-            color: #e0e7ff;
-            border-top-right-radius: 0;
-            border-bottom-right-radius: 0;
-            border-right-color: transparent;
-        }
-
-        .pool-search-field {
+        .pool-search-box {
             display: flex;
             align-items: center;
             width: 0;
             opacity: 0;
             overflow: hidden;
             pointer-events: none;
+            background: rgba(13, 15, 20, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 0.55rem;
             height: 26px;
-            border-top-right-radius: 0.5rem;
-            border-bottom-right-radius: 0.5rem;
-            background: rgba(15, 17, 21, 0.72);
-            border: 1px solid transparent;
-            border-left: none;
-            transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease, border-color 0.18s ease, padding 0.18s ease;
+            transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease, padding 0.2s ease, border-color 0.15s ease;
         }
 
-        .pool-search-wrap.is-open .pool-search-field {
-            width: 100%;
-            min-width: 72px;
+        .pool-search-wrap.is-open .pool-search-box {
+            width: min(155px, 42vw);
             opacity: 1;
             pointer-events: auto;
-            border-color: rgba(129, 140, 248, 0.55);
-            padding-right: 0.2rem;
+            padding: 0 0.3rem 0 0.5rem;
         }
 
-        .pool-search-wrap.is-open .pool-search-field:focus-within {
-            border-color: rgba(129, 140, 248, 0.9);
-            background: rgba(15, 17, 21, 0.92);
+        .pool-search-box:focus-within {
+            border-color: rgba(129, 140, 248, 0.75);
+        }
+
+        .pool-widget.is-compact .pool-search-wrap.is-open .pool-search-box {
+            width: min(108px, 34vw);
         }
 
         #poolSearchInput {
             width: 100%;
             min-width: 0;
-            height: 100%;
             background: transparent;
             border: none;
             outline: none;
-            color: #f3f4f6;
-            font-family: 'Rubik', sans-serif;
+            color: #ffffff;
             font-size: 11px;
-            font-weight: 500;
-            padding: 0 0.3rem 0 0.45rem;
+            font-family: 'Rubik', sans-serif;
+            padding: 0;
         }
 
         #poolSearchInput::placeholder {
-            color: rgba(156, 163, 175, 0.72);
+            color: #9ca3af;
         }
 
-        .pool-search-clear {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 18px;
-            height: 18px;
-            border-radius: 999px;
-            color: rgba(156, 163, 175, 0.85);
-            background: rgba(255, 255, 255, 0.08);
-            flex-shrink: 0;
-            cursor: pointer;
-            transition: all 0.14s ease;
-        }
-        .pool-search-clear:hover {
-            color: #ffffff;
-            background: rgba(255, 255, 255, 0.18);
-        }
-        .pool-search-clear.hidden {
-            display: none !important;
-        }
-
-        /* Havuz gövdesi ve boş/arama sonucu mesajı */
+        /* Havuz gövdesi ve boş durum katmanı */
         .pool-body {
             position: relative;
             flex: 1 1 auto;
+            min-height: 86px;
             display: flex;
             flex-direction: column;
-            min-height: 0;
             overflow: hidden;
         }
 
@@ -448,34 +438,25 @@
             box-shadow: none;
         }
 
-        .pool-widget.mode-float-free #imagePool {
-            min-height: 0;
-        }
-
-        .pool-empty-state {
+        #poolEmptyState {
             position: absolute;
             inset: 0;
-            display: flex;
+            display: none;
             align-items: center;
             justify-content: center;
-            padding: 0.75rem 1rem;
+            padding: 0.75rem;
+            text-align: center;
             font-size: 12px;
             font-weight: 500;
-            color: rgba(156, 163, 175, 0.82);
-            text-align: center;
+            color: rgba(156, 163, 175, 0.85);
             pointer-events: none;
         }
 
-        .pool-empty-state.hidden {
-            display: none !important;
+        #poolEmptyState.is-visible {
+            display: flex;
         }
 
-        /* Arama filtresiyle gizlenen görseller sürükle-bırak kaybını önlemek için DOM'da kalır */
-        .draggable-wrapper.is-filtered-out {
-            display: none !important;
-        }
-
-        /* Izgara düzeni (Sabit ve Yüzer ortak) */
+        /* Izgara ve Şerit düzenleri (HEM sabit HEM yüzer modda) */
         .pool-widget.layout-grid #imagePool {
             flex-wrap: wrap;
             align-items: flex-start;
@@ -486,7 +467,7 @@
         }
 
         .pool-widget.mode-float-dock.layout-grid #imagePool {
-            max-height: 162px;
+            max-height: 168px;
         }
 
         .pool-widget.mode-docked.layout-grid #imagePool {
@@ -494,7 +475,6 @@
             overflow: visible;
         }
 
-        /* Şerit düzeni (Sabit ve Yüzer ortak) */
         .pool-widget.layout-strip #imagePool {
             flex-wrap: nowrap;
             align-items: center;
@@ -502,15 +482,18 @@
             overflow-x: auto;
             overflow-y: hidden;
             -webkit-overflow-scrolling: touch;
-            padding-bottom: 0.75rem;
+            padding-bottom: 0.85rem;
         }
 
-        .pool-widget.layout-strip #imagePool::-webkit-scrollbar { height: 6px; }
+        .pool-widget.layout-strip #imagePool::-webkit-scrollbar {
+            height: 6px;
+        }
+
         .pool-widget.layout-strip #imagePool::-webkit-scrollbar-thumb {
             background: rgba(99, 102, 241, 0.75);
         }
 
-        /* Serbest modda sağ alt köşe boyutlandırma tutamacı */
+        /* Serbest yüzer mod boyutlandırma tutamacı */
         .pool-resize-handle {
             position: absolute;
             right: 2px;
@@ -526,14 +509,16 @@
             touch-action: none;
             z-index: 5;
         }
+
         .pool-resize-handle:hover {
-            color: rgba(255, 255, 255, 0.9);
+            color: rgba(255, 255, 255, 0.92);
         }
+
         .pool-widget.mode-float-free .pool-resize-handle {
             display: flex;
         }
 
-        /* Küçültülmüş Yüzer Kapsül (Sadece görsel sayısı ve önizleme) */
+        /* Küçültülmüş yüzer kapsül (hem sabit hem yüzer modda kullanılır) */
         #poolMinimizedPill {
             position: fixed;
             bottom: 18px;
@@ -542,7 +527,7 @@
             display: none;
             align-items: center;
             gap: 0.55rem;
-            padding: 0.45rem 0.75rem 0.45rem 0.5rem;
+            padding: 0.48rem 0.75rem 0.48rem 0.55rem;
             border-radius: 9999px;
             background: rgba(20, 23, 30, 0.84);
             backdrop-filter: blur(20px) saturate(160%);
@@ -553,30 +538,46 @@
             touch-action: none;
             transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
         }
+
         #poolMinimizedPill.is-visible {
             display: flex;
         }
+
         #poolMinimizedPill:hover {
             transform: translateY(-2px) scale(1.03);
             border-color: rgba(129, 140, 248, 0.6);
         }
+
         #poolMinimizedPill.is-drop-target {
-            transform: scale(1.1);
-            border-color: rgba(96, 165, 250, 0.95);
-            box-shadow: 0 18px 45px -8px rgba(37, 99, 235, 0.55), 0 0 0 3px rgba(96, 165, 250, 0.35);
+            transform: scale(1.08);
+            border-color: rgba(129, 140, 248, 0.95);
+            box-shadow: 0 18px 45px -8px rgba(67, 56, 202, 0.55), 0 0 0 3px rgba(129, 140, 248, 0.35);
         }
+
         #poolMinimizedPill.is-interacting {
             transition: none !important;
         }
+
         @keyframes pillPop {
             0% { transform: scale(1); }
             45% { transform: scale(1.14); }
             100% { transform: scale(1); }
         }
+
         #poolMinimizedPill.pop-anim {
             animation: pillPop 0.32s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
+        /* Sağ tık menüleri */
+        .app-context-menu {
+            display: none;
+        }
+
+        .app-context-menu.is-open {
+            display: flex;
+        }
+
+        /* Mobil uyarlamalar */
         @media (max-width: 640px) {
             .draggable-wrapper {
                 width: 48px !important;
@@ -585,7 +586,9 @@
                 min-height: 48px !important;
             }
 
-            .drop-zone-content { min-height: 64px; }
+            .drop-zone-content {
+                min-height: 64px;
+            }
 
             .pool-widget.mode-float-dock {
                 bottom: 10px;
@@ -594,29 +597,33 @@
             }
 
             .pool-widget.mode-float-dock.layout-grid #imagePool {
-                max-height: 126px;
+                max-height: 132px;
+            }
+
+            .pool-body,
+            #imagePool {
+                min-height: 68px;
             }
 
             #imagePool {
-                min-height: 68px;
                 padding: 0.5rem 0.65rem 0.65rem 0.65rem;
             }
 
-            .pool-empty-state {
+            #poolEmptyState {
                 font-size: 11px;
-                padding: 0.5rem 0.75rem;
             }
 
             .pool-header {
-                padding: 0.4rem 0.6rem;
-            }
-
-            .pool-header.search-is-open #poolCountBadge {
-                display: none;
+                padding: 0.4rem 0.55rem;
+                gap: 0.35rem;
             }
 
             .pool-hide-mobile {
                 display: none !important;
+            }
+
+            .pool-search-wrap.is-open .pool-search-box {
+                width: min(112px, 34vw);
             }
 
             #poolMinimizedPill {
@@ -628,27 +635,24 @@
 </head>
 <body class="min-h-screen p-4 sm:p-8 flex flex-col relative">
 
-    <!-- Özel Görsel Adı Tooltip (Site Tasarımına Uygun, Noktasız) -->
-    <div id="imageTooltip" role="tooltip" aria-hidden="true">
-        <span id="imageTooltipText"></span>
-        <span id="imageTooltipArrow"></span>
-    </div>
+    <!-- Özel Görsel Adı Baloncuğu -->
+    <div id="imageTooltip" role="tooltip" aria-hidden="true"></div>
 
-    <!-- Sürükle ve Bırak Dışarıdan Dosya Yükleme Ekranı (Gizli Overlay) -->
+    <!-- Dışarıdan Dosya Sürükle-Bırak Yükleme Ekranı -->
     <div id="dragDropOverlay" class="fixed inset-0 bg-blue-600/90 backdrop-blur-md z-[20000] hidden flex-col items-center justify-center text-white transition-opacity duration-300 opacity-0 pointer-events-none border-8 border-dashed border-white/50 m-4 rounded-3xl">
         <svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mb-6 animate-bounce"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
         <h2 class="text-4xl md:text-5xl font-black mb-2 text-center drop-shadow-lg">Resimleri Buraya Bırak</h2>
-        <p class="text-lg md:text-xl font-medium text-blue-200">Fotoğraflar anında havuza eklenecek</p>
+        <p class="text-lg md:text-xl font-medium text-blue-200">Fotoğraflar anında eklenecek</p>
     </div>
 
     <!-- Özel Toast Bildirim Sistemi -->
-    <div id="toast" class="fixed bottom-4 right-4 bg-gray-800/95 backdrop-blur-md border border-gray-700 text-white px-5 py-3 rounded-xl shadow-2xl transform translate-y-20 opacity-0 transition-all duration-300 z-[9999] flex items-center gap-3 pointer-events-none">
-        <span id="toastIcon"></span>
-        <span id="toastMessage" class="font-medium text-sm"></span>
+    <div id="toast" class="fixed bottom-4 right-4 bg-gray-800/95 backdrop-blur-md border border-gray-700 text-white px-5 py-3 rounded-xl shadow-2xl transform translate-y-20 opacity-0 transition-all duration-300 z-[12000] flex items-center gap-3 pointer-events-none max-w-[calc(100vw-32px)]">
+        <span id="toastIcon" class="flex-shrink-0"></span>
+        <span id="toastMessage" class="font-medium text-sm break-words"></span>
     </div>
 
     <!-- Fotoğraf Sağ Tık / Uzun Basma Menüsü -->
-    <div id="contextMenu" class="fixed hidden bg-gray-800 border border-gray-700 rounded-xl shadow-2xl z-[10000] flex-col text-sm min-w-[170px] overflow-hidden">
+    <div id="contextMenu" class="app-context-menu fixed bg-gray-800 border border-gray-700 rounded-xl shadow-2xl z-[10000] flex-col text-sm min-w-[170px] overflow-hidden">
         <button type="button" onclick="viewImage()" class="flex items-center gap-2 px-4 py-3 text-white hover:bg-gray-700 transition-colors w-full text-left font-medium">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
             Büyük Görüntüle
@@ -663,12 +667,20 @@
         </button>
     </div>
 
+    <!-- İndir Butonu Sağ Tık Menüsü -->
+    <div id="exportContextMenu" class="app-context-menu fixed bg-gray-800 border border-gray-700 rounded-xl shadow-2xl z-[10000] flex-col text-sm min-w-[175px] overflow-hidden">
+        <button type="button" onclick="openSaveAsModal()" class="flex items-center gap-2 px-4 py-3 text-white hover:bg-gray-700 transition-colors w-full text-left font-medium">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-green-400"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            Farklı Kaydet...
+        </button>
+    </div>
+
     <!-- Büyük Görüntüleme Modalı -->
     <div id="imageViewerModal" class="fixed inset-0 bg-black/95 backdrop-blur-sm z-[11000] hidden flex-col items-center justify-center p-4 opacity-0 transition-opacity duration-200" onclick="closeImageViewer()">
-        <button type="button" aria-label="Kapat" onclick="event.stopPropagation(); closeImageViewer()" class="absolute top-4 right-4 text-gray-400 hover:text-white p-3 bg-gray-800 rounded-xl transition-colors shadow-lg">
+        <button type="button" class="absolute top-4 right-4 text-gray-400 hover:text-white p-3 bg-gray-800 rounded-xl transition-colors shadow-lg" aria-label="Kapat">
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
-        <img id="viewerImage" src="" alt="" class="max-w-full max-h-[75vh] object-contain rounded-xl shadow-2xl mb-6 border border-gray-800">
+        <img id="viewerImage" src="" alt="Görsel önizleme" class="max-w-full max-h-[75vh] object-contain rounded-xl shadow-2xl mb-6 border border-gray-800">
         <h3 id="viewerTitle" class="text-white text-xl sm:text-2xl font-bold text-center drop-shadow-lg bg-black/50 py-2 px-6 rounded-full max-w-full break-words"></h3>
     </div>
 
@@ -689,6 +701,27 @@
         </div>
     </div>
 
+    <!-- Farklı Kaydet (PNG İsim Düzenleme) Modalı -->
+    <div id="saveAsModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[10500] hidden items-center justify-center p-4 opacity-0 transition-opacity duration-200">
+        <div class="bg-[#1a1d24] border border-gray-700 rounded-3xl w-full max-w-sm shadow-2xl overflow-hidden transform scale-95 transition-transform duration-200" id="saveAsModalContent">
+            <div class="p-6">
+                <h3 class="text-xl font-bold mb-2 text-white flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-green-400"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    Farklı Kaydet
+                </h3>
+                <p class="text-xs text-gray-400 mb-4">İndirilecek görselin dosya adını belirleyin.</p>
+                <div class="flex items-center bg-[#13151a] border border-gray-700 rounded-xl overflow-hidden focus-within:border-green-500 transition-colors mb-6">
+                    <input type="text" id="saveAsInput" placeholder="Dosya adı..." class="flex-1 min-w-0 bg-transparent px-4 py-3 text-white focus:outline-none">
+                    <span class="px-3 py-3 text-xs font-semibold text-gray-400 bg-white/[0.04] border-l border-gray-700 select-none">.png</span>
+                </div>
+                <div class="flex justify-end gap-3">
+                    <button type="button" onclick="closeSaveAsModal()" class="px-4 py-2 rounded-xl font-medium text-gray-400 hover:text-white hover:bg-gray-800 transition-colors">İptal</button>
+                    <button type="button" onclick="confirmSaveAs()" class="px-4 py-2 bg-green-600 hover:bg-green-500 text-white rounded-xl font-medium shadow-lg shadow-green-900/50 transition-all active:scale-95">İndir</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Ana Kapsayıcı -->
     <div class="w-full max-w-4xl mx-auto my-auto flex flex-col">
 
@@ -698,46 +731,45 @@
             <h1 id="main-title" contenteditable="true" spellcheck="false" class="w-full sm:flex-1 min-w-0 break-words text-2xl sm:text-3xl font-semibold tracking-wide text-white focus:outline-none hover:bg-[#1e222a] focus:bg-[#1e222a] px-4 py-2 rounded-xl transition-all border-2 border-dashed border-transparent focus:border-gray-600" title="Listeyi adlandırmak için tıklayın">Benim Katman Listem</h1>
 
             <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-center text-[11px] sm:text-xs flex-shrink-0">
-
                 <!-- 1. Metin Ekle -->
-                <button type="button" onclick="openTextModal()" class="bg-purple-600 hover:bg-purple-500 transition-colors h-8 w-8 sm:h-[34px] sm:w-[34px] rounded-lg flex items-center justify-center shadow-md flex-shrink-0" title="Metin Ekle">
+                <button type="button" onclick="openTextModal()" class="bg-purple-600 hover:bg-purple-500 transition-colors h-8 w-8 sm:h-[34px] sm:w-[34px] rounded-lg flex items-center justify-center shadow-md flex-shrink-0" title="Metin Ekle" aria-label="Metin Ekle">
                     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" x2="15" y1="20" y2="20"/><line x1="12" x2="12" y1="4" y2="20"/></svg>
                 </button>
 
                 <!-- 2. Listeyi Yükle (.json) -->
-                <label class="cursor-pointer bg-teal-600 hover:bg-teal-500 transition-colors h-8 sm:h-[34px] px-2.5 sm:px-3 rounded-lg flex items-center justify-center gap-1 font-medium shadow-md box-border" title="Daha önce kaydettiğin listeyi yükle">
+                <label class="cursor-pointer bg-teal-600 hover:bg-teal-500 transition-colors h-8 sm:h-[34px] px-2.5 sm:px-3 rounded-lg flex items-center justify-center gap-1 font-medium shadow-md" title="Daha önce kaydettiğin listeyi yükle">
                     <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>
                     Aç
                     <input type="file" id="jsonInput" accept=".json" class="hidden">
                 </label>
 
                 <!-- 3. Listeyi Kaydet (.json) -->
-                <button type="button" onclick="exportJSON()" class="bg-indigo-600 hover:bg-indigo-500 transition-colors h-8 sm:h-[34px] px-2.5 sm:px-3 rounded-lg flex items-center justify-center gap-1 font-medium shadow-md box-border" title="Listeyi dosya olarak kaydet">
+                <button type="button" onclick="exportJSON()" class="bg-indigo-600 hover:bg-indigo-500 transition-colors h-8 sm:h-[34px] px-2.5 sm:px-3 rounded-lg flex items-center justify-center gap-1 font-medium shadow-md" title="Listeyi dosya olarak kaydet">
                     <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
                     Kaydet
                 </button>
 
                 <!-- 4. Resim Yükle -->
-                <label class="cursor-pointer bg-blue-600 hover:bg-blue-500 transition-colors h-8 sm:h-[34px] px-2.5 sm:px-3 rounded-lg flex items-center justify-center gap-1 font-medium shadow-md box-border" title="Yeni fotoğraflar yükle">
+                <label class="cursor-pointer bg-blue-600 hover:bg-blue-500 transition-colors h-8 sm:h-[34px] px-2.5 sm:px-3 rounded-lg flex items-center justify-center gap-1 font-medium shadow-md" title="Yeni fotoğraflar yükle">
                     <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                     Resim Yükle
                     <input type="file" id="imageInput" accept="image/*" multiple class="hidden">
                 </label>
 
                 <!-- 5. Düzenle -->
-                <button type="button" onclick="openModal()" class="bg-gray-700 hover:bg-gray-600 transition-colors h-8 sm:h-[34px] px-2.5 sm:px-3 rounded-lg flex items-center justify-center gap-1 font-medium shadow-md box-border">
+                <button type="button" onclick="openModal()" class="bg-gray-700 hover:bg-gray-600 transition-colors h-8 sm:h-[34px] px-2.5 sm:px-3 rounded-lg flex items-center justify-center gap-1 font-medium shadow-md">
                     <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
                     Düzenle
                 </button>
 
                 <!-- 6. Geri Koy -->
-                <button type="button" onclick="putAllBackToPool()" class="bg-orange-600 hover:bg-orange-500 transition-colors h-8 sm:h-[34px] px-2.5 sm:px-3 rounded-lg flex items-center justify-center gap-1 font-medium shadow-md box-border" title="Tüm resimleri havuza geri koy">
+                <button type="button" onclick="putAllBackToPool()" class="bg-orange-600 hover:bg-orange-500 transition-colors h-8 sm:h-[34px] px-2.5 sm:px-3 rounded-lg flex items-center justify-center gap-1 font-medium shadow-md" title="Tüm resimleri geri koy">
                     <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
                     Geri Koy
                 </button>
 
-                <!-- 7. İndir -->
-                <button type="button" onclick="exportPNG()" class="bg-green-600 hover:bg-green-500 transition-colors h-8 sm:h-[34px] px-2.5 sm:px-3 rounded-lg flex items-center justify-center gap-1 font-medium shadow-md box-border">
+                <!-- 7. İndir (Sol tık: doğrudan indir, Sağ tık: Farklı Kaydet) -->
+                <button id="exportPngBtn" type="button" onclick="exportPNG()" class="bg-green-600 hover:bg-green-500 transition-colors h-8 sm:h-[34px] px-2.5 sm:px-3 rounded-lg flex items-center justify-center gap-1 font-medium shadow-md" title="PNG olarak indir (Farklı kaydetmek için sağ tıkla)">
                     <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                     İndir
                 </button>
@@ -749,76 +781,66 @@
 
             <!-- İndirilecek Ana Tablo Kapsayıcısı -->
             <div id="export-container" style="font-family: 'Rubik', sans-serif;" class="bg-[#1a1d24] rounded-2xl p-3 sm:p-5 shadow-2xl border border-gray-800 flex flex-col gap-4">
-
                 <!-- Tier Listesi -->
-                <div id="tierList" class="flex flex-col rounded-xl overflow-hidden border border-gray-800 shadow-inner">
-                    <!-- JavaScript ile Doldurulacak -->
-                </div>
+                <div id="tierList" class="flex flex-col rounded-xl overflow-hidden border border-gray-800 shadow-inner"></div>
             </div>
 
-            <!-- Fotoğraf Havuzu Yuvası -->
+            <!-- Görsel Havuzu -->
             <div id="poolDockAnchor" class="w-full">
-                <section id="poolWidget" class="pool-widget mode-docked layout-grid" aria-label="Görsel Kutusu">
-                    <!-- Üst Tutamaç / Kontrol Çubuğu (Sol üstte yalnızca görsel sayısı ve arama) -->
-                    <div id="poolDragHandle" class="pool-header" title="Yüzer moddayken taşımak için sürükle · Alta hizalamak için çift tıkla">
+                <section id="poolWidget" class="pool-widget mode-docked layout-grid" aria-label="Görsel Listesi">
+                    <!-- Üst Tutamaç / Kontrol Çubuğu -->
+                    <div id="poolDragHandle" class="pool-header" title="Yüzer / sabit moda geçmek için çift tıkla · Yüzerken taşımak için sürükle">
+                        <!-- Sol Grup: Yalnızca Görsel Sayısı + Açılır/Kapanır Arama -->
                         <div class="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
-                            <!-- Sürükleme Noktaları (Yalnızca yüzer modda görünür) -->
                             <span class="pool-grip-icon text-gray-400/80 flex items-center flex-shrink-0" aria-hidden="true">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>
                             </span>
-                            <!-- Sol Üstte Yalnızca Görsel Sayısı -->
-                            <span id="poolCountBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/[0.08] border border-white/[0.07] text-gray-200 whitespace-nowrap flex-shrink-0">
+
+                            <span id="poolCountBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/10 text-gray-200 whitespace-nowrap flex-shrink-0">
                                 <span id="poolStatusDot" class="w-1.5 h-1.5 rounded-full bg-gray-500"></span>
                                 <span id="poolCountText">0 görsel</span>
                             </span>
-                            <!-- Açılır Kapanır Görsel Arama Butonu & Kutusu -->
+
+                            <!-- Açılır Kapanır Arama -->
                             <div id="poolSearchWrap" class="pool-search-wrap">
-                                <button id="poolSearchToggle" type="button" onclick="togglePoolSearch()" class="pool-btn pool-search-btn" aria-label="Görsel ara" aria-expanded="false" title="Görselleri ada göre ara (Kısayol: /)">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                                <button id="poolSearchToggleBtn" type="button" onclick="togglePoolSearch()" class="pool-btn" title="Görsel ara (Kısayol: /)" aria-label="Görsel ara" aria-expanded="false">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                                 </button>
-                                <div id="poolSearchField" class="pool-search-field">
-                                    <input id="poolSearchInput" type="text" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="Görsel ara..." aria-label="Görsel adına göre ara">
-                                    <button id="poolSearchClear" type="button" onclick="clearPoolSearch(true)" class="pool-search-clear hidden" aria-label="Aramayı temizle" title="Temizle">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                                <div class="pool-search-box">
+                                    <input id="poolSearchInput" type="text" placeholder="Görsel ara..." autocomplete="off" spellcheck="false" aria-label="Görsel adına göre ara">
+                                    <button id="poolSearchClearBtn" type="button" onclick="clearAndClosePoolSearch()" class="text-gray-400 hover:text-white p-0.5 flex-shrink-0" title="Aramayı temizle ve kapat" aria-label="Aramayı kapat">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                                     </button>
                                 </div>
                             </div>
                         </div>
 
+                        <!-- Sağ Grup: Hizala (Serbest mod) + Şerit/Izgara + Kapsüle Küçült -->
                         <div class="flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
-                            <!-- Düzen Geçişi: Izgara / Şerit (Hem sabit hem yüzer modda görünür) -->
-                            <button id="poolLayoutBtn" type="button" onclick="togglePoolLayout()" class="pool-btn" title="Görünüm Değiştir: Izgara / Yatay Şerit">
-                                <svg id="poolLayoutIconGrid" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
-                                <svg id="poolLayoutIconStrip" class="hidden" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="10" x="3" y="7" rx="2"/><line x1="9" y1="7" x2="9" y2="17"/><line x1="15" y1="7" x2="15" y2="17"/></svg>
-                                <span id="poolLayoutLabel" class="pool-hide-mobile pool-compact-hide">Şerit</span>
-                            </button>
-
-                            <!-- Alta Hizala (Serbest yüzer moddayken görünür) -->
-                            <button id="poolSnapBtn" type="button" onclick="snapPoolToDock()" class="pool-btn hidden" title="Alt ortaya sabitle (Çift tıkla: tutamaç)">
+                            <button id="poolSnapBtn" type="button" onclick="snapPoolToDock()" class="pool-btn hidden" title="Alt ortaya hizala">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M12 4v7"/><path d="m8 7 4 4 4-4"/></svg>
                                 <span class="pool-hide-mobile pool-compact-hide">Hizala</span>
                             </button>
 
-                            <!-- Küçült (Kapsül Modu - Yüzer moddayken görünür) -->
-                            <button id="poolMinimizeBtn" type="button" onclick="togglePoolMinimize()" class="pool-btn hidden" title="Kapsüle Küçült (Kısayol: M)">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                            <button id="poolLayoutBtn" type="button" onclick="togglePoolLayout()" class="pool-btn" title="Yatay şerit görünümüne geç">
+                                <svg id="poolLayoutIconGrid" class="hidden" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+                                <svg id="poolLayoutIconStrip" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="10" x="3" y="7" rx="2"/><line x1="9" y1="7" x2="9" y2="17"/><line x1="15" y1="7" x2="15" y2="17"/></svg>
+                                <span id="poolLayoutLabel" class="pool-hide-mobile pool-compact-hide">Şerit</span>
                             </button>
 
-                            <!-- Yüzmeyi Aç / Kapat -->
-                            <button id="poolFloatBtn" type="button" onclick="toggleFloatingPool()" class="pool-btn" title="Yüzmeyi Aç / Kapat (Kısayol: F)">
-                                <svg id="poolPinIcon" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
-                                <span id="poolFloatBtnLabel" class="pool-compact-hide">Yüzdür</span>
+                            <button id="poolMinimizeBtn" type="button" onclick="togglePoolMinimize()" class="pool-btn" title="Kapsüle Küçült (Kısayol: M)" aria-label="Küçült">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
                             </button>
                         </div>
                     </div>
 
-                    <!-- Resimlerin Tutulduğu Alan ve Boş/Arama Durum Katmanı -->
+                    <!-- Resimlerin Tutulduğu Alan -->
                     <div class="pool-body">
                         <div id="imagePool" data-tier-id="pool" class="drop-zone-content"></div>
-                        <div id="poolEmptyState" class="pool-empty-state hidden"></div>
+                        <div id="poolEmptyState"></div>
                     </div>
 
-                    <!-- Serbest Mod Boyutlandırma Tutamacı -->
+                    <!-- Serbest Mod Sağ Alt Boyutlandırma Tutamacı -->
                     <div id="poolResizeHandle" class="pool-resize-handle" title="Boyutlandırmak için sürükle">
                         <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="14" y1="6" x2="6" y2="14"/><line x1="14" y1="10.5" x2="10.5" y2="14"/></svg>
                     </div>
@@ -827,16 +849,13 @@
 
         </main>
 
-    </div> <!-- Ana Kapsayıcı Bitişi -->
+    </div>
 
-    <!-- Küçültülmüş Yüzer Kapsül (Sadece önizleme ve görsel sayısı) -->
+    <!-- Küçültülmüş Yüzer Kapsül (Yalnızca görsel sayısı ve önizlemeler) -->
     <div id="poolMinimizedPill" role="button" tabindex="0" title="Açmak için tıkla · Taşımak için sürükle · Görsel bırakarak geri gönder">
         <div id="pillMiniStack" class="flex items-center -space-x-2"></div>
-        <div class="flex items-center gap-1.5 pr-1">
-            <span id="pillStatusDot" class="w-1.5 h-1.5 rounded-full bg-gray-500 flex-shrink-0"></span>
-            <span id="pillCountText" class="text-[11px] font-semibold text-gray-100 whitespace-nowrap">0 görsel</span>
-        </div>
-        <span class="text-gray-400 hover:text-white pl-1 border-l border-white/10">
+        <span id="pillCountText" class="text-[11px] font-semibold text-gray-100 whitespace-nowrap pr-0.5">0 görsel</span>
+        <span class="text-gray-400 pl-1.5 border-l border-white/10 flex items-center">
             <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
         </span>
     </div>
@@ -849,13 +868,11 @@
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-blue-400"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
                     Katmanları Düzenle
                 </h2>
-                <button type="button" onclick="closeModal()" aria-label="Kapat" class="text-gray-400 hover:text-white transition-colors bg-gray-800 hover:bg-gray-700 p-2 rounded-xl">
+                <button type="button" onclick="closeModal()" class="text-gray-400 hover:text-white transition-colors bg-gray-800 hover:bg-gray-700 p-2 rounded-xl" aria-label="Kapat">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                 </button>
             </div>
-            <div class="p-6 max-h-[60vh] overflow-y-auto" id="modalTierList">
-                <!-- Modal İçeriği JavaScript ile eklenecek -->
-            </div>
+            <div class="p-6 max-h-[60vh] overflow-y-auto" id="modalTierList"></div>
             <div class="p-6 border-t border-gray-800 bg-[#1e222a] flex justify-between items-center">
                 <button type="button" onclick="addTierRow()" class="text-blue-400 hover:text-blue-300 font-medium flex items-center gap-1 transition-colors px-3 py-2 rounded-lg hover:bg-blue-500/10">
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -877,13 +894,13 @@
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-purple-400"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" x2="15" y1="20" y2="20"/><line x1="12" x2="12" y1="4" y2="20"/></svg>
                     1:1 Yazı Ekle
                 </h2>
-                <button type="button" onclick="closeTextModal()" aria-label="Kapat" class="text-gray-400 hover:text-white transition-colors bg-gray-800 hover:bg-gray-700 p-2 rounded-xl">
+                <button type="button" onclick="closeTextModal()" class="text-gray-400 hover:text-white transition-colors bg-gray-800 hover:bg-gray-700 p-2 rounded-xl" aria-label="Kapat">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                 </button>
             </div>
             <div class="p-6 flex flex-col gap-6 items-center">
                 <div id="textPreviewBox" class="w-32 h-32 flex-shrink-0 rounded-xl flex items-center justify-center overflow-hidden p-2" style="background-color: #2563eb;">
-                    <span id="textPreviewSpan" class="font-bold text-white text-center leading-tight break-words max-w-full" style="font-size: 32px; font-family: 'Rubik', sans-serif;">Yazı</span>
+                    <span id="textPreviewSpan" class="font-bold text-white text-center leading-tight break-words" style="font-size: 32px; font-family: 'Rubik', sans-serif;">Yazı</span>
                 </div>
                 <div class="w-full flex flex-col gap-4">
                     <input type="text" id="customTextInput" placeholder="Kutuya yazılacak metin..." class="w-full bg-[#13151a] border border-gray-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-purple-500 transition-colors">
@@ -901,34 +918,93 @@
             </div>
             <div class="p-5 border-t border-gray-800 bg-[#1e222a] flex justify-end gap-3">
                 <button type="button" onclick="closeTextModal()" class="px-5 py-2.5 rounded-xl font-medium text-gray-400 hover:text-white hover:bg-gray-800 transition-colors">İptal</button>
-                <button type="button" onclick="generateTextImage()" class="px-5 py-2.5 bg-purple-600 hover:bg-purple-500 text-white rounded-xl font-medium shadow-lg shadow-purple-900/50 transition-all active:scale-95">Havuza Ekle</button>
+                <button type="button" onclick="generateTextImage()" class="px-5 py-2.5 bg-purple-600 hover:bg-purple-500 text-white rounded-xl font-medium shadow-lg shadow-purple-900/50 transition-all active:scale-95">Ekle</button>
             </div>
         </div>
     </div>
 
-    <script type="module">
-        // --- YARDIMCI: DOSYA ADI TEMİZLEME & MODAL GÖSTER/GİZLE ---
-        function sanitizeFilename(rawName, fallback = 'tier-listesi') {
-            const cleaned = String(rawName ?? '')
-                .trim()
-                .replace(/[<>:"/\\|?*\x00-\x1F]+/g, '_')
-                .replace(/\s+/g, ' ');
-            return cleaned || fallback;
+    <script>
+        // --- SABİTLER VE TEMEL DOM REFERANSLARI ---
+        const POOL_STORAGE_KEY = 'katmanlist_floating_pool_v2';
+        const PRESET_COLORS = ['#ff6b81', '#ff9f43', '#feca57', '#1dd1a1', '#48dbfb', '#5f27cd', '#ff9ff3', '#c8d6e5'];
+
+        const poolWidget = document.getElementById('poolWidget');
+        const poolDragHandle = document.getElementById('poolDragHandle');
+        const poolResizeHandle = document.getElementById('poolResizeHandle');
+        const poolMinimizedPill = document.getElementById('poolMinimizedPill');
+        const poolSearchWrap = document.getElementById('poolSearchWrap');
+        const poolSearchToggleBtn = document.getElementById('poolSearchToggleBtn');
+        const poolSearchInput = document.getElementById('poolSearchInput');
+        const poolEmptyState = document.getElementById('poolEmptyState');
+        const imageTooltip = document.getElementById('imageTooltip');
+        const toastEl = document.getElementById('toast');
+        const mainTitleEl = document.getElementById('main-title');
+
+        // --- TOAST BİLDİRİM SİSTEMİ ---
+        let toastTimeout = null;
+        function showToast(msg, isError = false) {
+            const toastMsg = document.getElementById('toastMessage');
+            const toastIcon = document.getElementById('toastIcon');
+            if (!toastEl || !toastMsg || !toastIcon) return;
+
+            toastMsg.textContent = msg;
+            toastIcon.innerHTML = isError
+                ? '<svg class="text-red-500" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
+                : '<svg class="text-green-500" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>';
+
+            toastEl.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toastEl.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
         }
 
-        function setModalVisibility(modalEl, visible) {
+        // --- YARDIMCI FONKSİYONLAR ---
+        function sanitizeFilename(rawName) {
+            const cleaned = String(rawName || '')
+                .replace(/[<>:"/\\|?*\x00-\x1F]/g, '')
+                .replace(/\s+/g, ' ')
+                .trim()
+                .replace(/\.+$/, '');
+            return cleaned || 'katman-listesi';
+        }
+
+        function setModalVisibility(modalEl, visible, displayClass = 'flex') {
             if (!modalEl) return;
             if (visible) {
                 modalEl.classList.remove('hidden');
-                modalEl.classList.add('flex');
+                modalEl.classList.add(displayClass);
             } else {
-                modalEl.classList.remove('flex');
                 modalEl.classList.add('hidden');
+                modalEl.classList.remove(displayClass);
             }
         }
 
-        // Başlıkta Enter ile satır bölünmesini ve biçimli HTML yapıştırılmasını engelle
-        const mainTitleEl = document.getElementById('main-title');
+        function isFiniteNumber(val) {
+            return typeof val === 'number' && Number.isFinite(val);
+        }
+
+        function normalizeTr(str) {
+            return String(str || '').toLocaleLowerCase('tr-TR').trim();
+        }
+
+        function isContextMenuOpen() {
+            const imgMenu = document.getElementById('contextMenu');
+            const expMenu = document.getElementById('exportContextMenu');
+            return Boolean(
+                (imgMenu && imgMenu.classList.contains('is-open')) ||
+                (expMenu && expMenu.classList.contains('is-open'))
+            );
+        }
+
+        function hideContextMenu() {
+            const imgMenu = document.getElementById('contextMenu');
+            const expMenu = document.getElementById('exportContextMenu');
+            if (imgMenu) imgMenu.classList.remove('is-open');
+            if (expMenu) expMenu.classList.remove('is-open');
+        }
+
+        // Başlıkta Enter'a basılınca satır atlamak yerine düzenlemeyi bitir; düz metin yapıştır
         if (mainTitleEl) {
             mainTitleEl.addEventListener('keydown', (e) => {
                 if (e.key === 'Enter') {
@@ -938,33 +1014,10 @@
             });
             mainTitleEl.addEventListener('paste', (e) => {
                 e.preventDefault();
-                const text = (e.clipboardData || window.clipboardData).getData('text/plain').replace(/\r?\n/g, ' ');
-                document.execCommand('insertText', false, text);
+                const text = (e.clipboardData || window.clipboardData).getData('text/plain');
+                document.execCommand('insertText', false, text.replace(/\r?\n/g, ' '));
             });
         }
-
-        // --- TOAST BİLDİRİM SİSTEMİ ---
-        let toastTimeout;
-        function showToast(msg, isError = false) {
-            const toast = document.getElementById('toast');
-            const toastMsg = document.getElementById('toastMessage');
-            const toastIcon = document.getElementById('toastIcon');
-
-            toastMsg.innerText = msg;
-            if (isError) {
-                toastIcon.innerHTML = '<svg class="text-red-500" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
-            } else {
-                toastIcon.innerHTML = '<svg class="text-green-500" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>';
-            }
-
-            toast.classList.remove('translate-y-20', 'opacity-0');
-            clearTimeout(toastTimeout);
-            toastTimeout = setTimeout(() => {
-                toast.classList.add('translate-y-20', 'opacity-0');
-            }, 3000);
-        }
-
-        window.showToast = showToast;
 
         // --- UYGULAMA DURUMU (STATE) ---
         let state = {
@@ -978,103 +1031,11 @@
             images: []
         };
 
-        // --- SÜRÜKLEME DURUM DEĞİŞKENLERİ ---
-        let tierDragState = null;
-        let dragState = null;
-        let poolWinDrag = null;
-        let poolResizeState = null;
-        let pillDrag = null;
+        // Arama durumu
+        let poolSearchOpen = false;
+        let poolSearchQuery = '';
 
-        // --- ÖZEL GÖRSEL ADI TOOLTIP SİSTEMİ (NOKTASIZ) ---
-        const imageTooltipEl = document.getElementById('imageTooltip');
-        const imageTooltipTextEl = document.getElementById('imageTooltipText');
-        const imageTooltipArrowEl = document.getElementById('imageTooltipArrow');
-        let activeTooltipTarget = null;
-        let tooltipShowTimer = null;
-
-        function isContextMenuOpen() {
-            const menu = document.getElementById('contextMenu');
-            return Boolean(menu && menu.style.display === 'flex');
-        }
-
-        function hideImageTooltip() {
-            clearTimeout(tooltipShowTimer);
-            activeTooltipTarget = null;
-            imageTooltipEl.classList.remove('is-visible', 'place-below');
-            imageTooltipEl.setAttribute('aria-hidden', 'true');
-        }
-
-        function positionImageTooltip(targetEl) {
-            const rect = targetEl.getBoundingClientRect();
-            const ttWidth = imageTooltipEl.offsetWidth;
-            const ttHeight = imageTooltipEl.offsetHeight;
-            const gap = 9;
-            const margin = 8;
-
-            const centerX = rect.left + rect.width / 2;
-            let left = centerX - ttWidth / 2;
-            left = Math.max(margin, Math.min(left, window.innerWidth - ttWidth - margin));
-
-            let top = rect.top - ttHeight - gap;
-            let placeBelow = false;
-            if (top < margin) {
-                top = rect.bottom + gap;
-                placeBelow = true;
-            }
-
-            // Tooltip kenara yaslandığında ok ucunun görselin ortasını göstermesi
-            const arrowLeft = Math.max(12, Math.min(centerX - left, ttWidth - 12));
-            imageTooltipArrowEl.style.left = `${arrowLeft}px`;
-
-            imageTooltipEl.style.left = `${Math.round(left)}px`;
-            imageTooltipEl.style.top = `${Math.round(top)}px`;
-            imageTooltipEl.classList.toggle('place-below', placeBelow);
-        }
-
-        function showImageTooltip(targetEl, nameText) {
-            const cleanName = (nameText || '').trim();
-            if (!cleanName) {
-                hideImageTooltip();
-                return;
-            }
-            if (
-                document.body.classList.contains('is-dragging-image') ||
-                tierDragState ||
-                poolWinDrag ||
-                poolResizeState ||
-                pillDrag ||
-                isContextMenuOpen()
-            ) {
-                return;
-            }
-
-            clearTimeout(tooltipShowTimer);
-            tooltipShowTimer = setTimeout(() => {
-                if (
-                    document.body.classList.contains('is-dragging-image') ||
-                    !targetEl.isConnected ||
-                    targetEl.classList.contains('is-filtered-out')
-                ) {
-                    return;
-                }
-                activeTooltipTarget = targetEl;
-                imageTooltipTextEl.textContent = cleanName;
-                imageTooltipEl.setAttribute('aria-hidden', 'false');
-                imageTooltipEl.classList.remove('place-below');
-                positionImageTooltip(targetEl);
-                requestAnimationFrame(() => {
-                    if (activeTooltipTarget === targetEl) {
-                        imageTooltipEl.classList.add('is-visible');
-                    }
-                });
-            }, 130);
-        }
-
-        window.addEventListener('scroll', hideImageTooltip, true);
-        window.addEventListener('pointerdown', hideImageTooltip, { passive: true });
-
-        // --- YÜZER HAVUZ DURUMU ---
-        const POOL_STORAGE_KEY = 'katmanlist_floating_pool_v1';
+        // Yüzer/Sabit pencere durumu
         const defaultPoolState = {
             floating: true,
             free: false,
@@ -1083,32 +1044,28 @@
             x: null,
             y: null,
             width: 360,
-            height: 280,
+            height: 260,
             pillX: null,
             pillY: null
         };
-
-        function toFiniteOrNull(val) {
-            return typeof val === 'number' && Number.isFinite(val) ? val : null;
-        }
 
         function loadPoolState() {
             try {
                 const raw = localStorage.getItem(POOL_STORAGE_KEY);
                 if (!raw) return { ...defaultPoolState };
-                const parsed = JSON.parse(raw);
-                if (!parsed || typeof parsed !== 'object') return { ...defaultPoolState };
+                const p = JSON.parse(raw);
+                if (!p || typeof p !== 'object') return { ...defaultPoolState };
                 return {
-                    floating: typeof parsed.floating === 'boolean' ? parsed.floating : defaultPoolState.floating,
-                    free: typeof parsed.free === 'boolean' ? parsed.free : defaultPoolState.free,
-                    minimized: typeof parsed.minimized === 'boolean' ? parsed.minimized : defaultPoolState.minimized,
-                    layout: parsed.layout === 'strip' ? 'strip' : 'grid',
-                    x: toFiniteOrNull(parsed.x),
-                    y: toFiniteOrNull(parsed.y),
-                    width: toFiniteOrNull(parsed.width) ?? defaultPoolState.width,
-                    height: toFiniteOrNull(parsed.height) ?? defaultPoolState.height,
-                    pillX: toFiniteOrNull(parsed.pillX),
-                    pillY: toFiniteOrNull(parsed.pillY)
+                    floating: typeof p.floating === 'boolean' ? p.floating : defaultPoolState.floating,
+                    free: typeof p.free === 'boolean' ? p.free : false,
+                    minimized: typeof p.minimized === 'boolean' ? p.minimized : false,
+                    layout: p.layout === 'strip' || p.layout === 'grid' ? p.layout : defaultPoolState.layout,
+                    x: isFiniteNumber(p.x) ? p.x : null,
+                    y: isFiniteNumber(p.y) ? p.y : null,
+                    width: isFiniteNumber(p.width) ? Math.max(240, p.width) : defaultPoolState.width,
+                    height: isFiniteNumber(p.height) ? Math.max(124, p.height) : defaultPoolState.height,
+                    pillX: isFiniteNumber(p.pillX) ? p.pillX : null,
+                    pillY: isFiniteNumber(p.pillY) ? p.pillY : null
                 };
             } catch {
                 return { ...defaultPoolState };
@@ -1119,52 +1076,77 @@
             try {
                 localStorage.setItem(POOL_STORAGE_KEY, JSON.stringify(poolState));
             } catch {
-                // localStorage devre dışıysa sessizce devam et
+                // Gizli mod veya iframe kısıtlamasında sessizce devam et
             }
         }
 
         let poolState = loadPoolState();
-        let poolSearchOpen = false;
-        let poolSearchQuery = '';
 
-        const poolWidget = document.getElementById('poolWidget');
-        const poolDragHandle = document.getElementById('poolDragHandle');
-        const poolResizeHandle = document.getElementById('poolResizeHandle');
-        const poolMinimizedPill = document.getElementById('poolMinimizedPill');
-        const poolSearchWrap = document.getElementById('poolSearchWrap');
-        const poolSearchToggle = document.getElementById('poolSearchToggle');
-        const poolSearchInput = document.getElementById('poolSearchInput');
-        const poolSearchClear = document.getElementById('poolSearchClear');
-        const toastEl = document.getElementById('toast');
+        // --- ÖZEL GÖRSEL ADI BALONCUĞU (NOKTASIZ) ---
+        function showImageTooltip(targetEl, rawName) {
+            if (!targetEl || dragState || tierDragState || isContextMenuOpen()) return;
+            const label = String(rawName || '').trim() || 'İsimsiz';
+            imageTooltip.textContent = label;
+            imageTooltip.classList.remove('is-below');
+            imageTooltip.classList.add('is-visible');
 
-        function updatePoolCompactClass() {
-            const w = poolWidget.getBoundingClientRect().width;
-            poolWidget.classList.toggle('is-compact-width', w > 0 && w < 440);
+            const rect = targetEl.getBoundingClientRect();
+            const ttRect = imageTooltip.getBoundingClientRect();
+            const margin = 8;
+
+            const centerX = rect.left + rect.width / 2;
+            let left = centerX - ttRect.width / 2;
+            left = Math.min(Math.max(margin, left), Math.max(margin, window.innerWidth - ttRect.width - margin));
+
+            let top = rect.top - ttRect.height - 9;
+            if (top < margin) {
+                top = rect.bottom + 9;
+                imageTooltip.classList.add('is-below');
+            }
+
+            const arrowX = Math.min(Math.max(12, centerX - left), Math.max(12, ttRect.width - 12));
+            imageTooltip.style.setProperty('--arrow-x', `${arrowX}px`);
+            imageTooltip.style.left = `${left}px`;
+            imageTooltip.style.top = `${top}px`;
+            imageTooltip.setAttribute('aria-hidden', 'false');
         }
 
-        if (typeof ResizeObserver !== 'undefined') {
-            const poolResizeObserver = new ResizeObserver(() => {
-                updatePoolCompactClass();
-                syncPoolSpacer();
-            });
-            poolResizeObserver.observe(poolWidget);
+        function hideImageTooltip() {
+            imageTooltip.classList.remove('is-visible');
+            imageTooltip.setAttribute('aria-hidden', 'true');
         }
 
+        window.addEventListener('scroll', hideImageTooltip, { passive: true });
+        document.getElementById('imagePool').addEventListener('scroll', hideImageTooltip, { passive: true });
+
+        // --- YÜZER / SABİT HAVUZ YÖNETİMİ ---
         function clampPoolRect(left, top, width, height) {
             const margin = 8;
-            const minW = Math.min(260, Math.max(200, window.innerWidth - margin * 2));
-            const maxW = Math.max(minW, window.innerWidth - margin * 2);
+            const maxW = Math.max(240, window.innerWidth - margin * 2);
             const maxH = Math.max(124, window.innerHeight - margin * 2);
-            const w = Math.min(Math.max(minW, width), maxW);
+            const w = Math.min(Math.max(240, width), maxW);
             const h = Math.min(Math.max(124, height), maxH);
             const l = Math.min(Math.max(margin, left), Math.max(margin, window.innerWidth - w - margin));
             const t = Math.min(Math.max(margin, top), Math.max(margin, window.innerHeight - h - margin));
             return { left: l, top: t, width: w, height: h };
         }
 
+        function updatePoolCompactClass() {
+            const width = poolWidget.getBoundingClientRect().width || window.innerWidth;
+            poolWidget.classList.toggle('is-compact', width > 0 && width < 340);
+        }
+
+        if (typeof ResizeObserver !== 'undefined') {
+            const ro = new ResizeObserver(() => {
+                updatePoolCompactClass();
+                if (poolState.floating && !poolState.minimized && !poolState.free) {
+                    syncPoolSpacer();
+                }
+            });
+            ro.observe(poolWidget);
+        }
+
         function applyPoolState() {
-            const floatBtn = document.getElementById('poolFloatBtn');
-            const floatBtnLabel = document.getElementById('poolFloatBtnLabel');
             const layoutBtn = document.getElementById('poolLayoutBtn');
             const layoutLabel = document.getElementById('poolLayoutLabel');
             const iconGrid = document.getElementById('poolLayoutIconGrid');
@@ -1172,12 +1154,21 @@
             const snapBtn = document.getElementById('poolSnapBtn');
             const minimizeBtn = document.getElementById('poolMinimizeBtn');
 
-            poolWidget.classList.remove('mode-docked', 'mode-float-dock', 'mode-float-free', 'is-floating', 'layout-grid', 'layout-strip', 'hidden');
+            poolWidget.classList.remove(
+                'mode-docked',
+                'mode-float-dock',
+                'mode-float-free',
+                'is-floating',
+                'layout-grid',
+                'layout-strip',
+                'hidden'
+            );
             poolMinimizedPill.classList.remove('is-visible');
 
-            // Düzen sınıfı ve butonu hem sabit hem yüzer modda her zaman aktiftir
+            // Şerit/Izgara ve Küçültme butonları hem sabit hem yüzer modda her zaman görünür
             poolWidget.classList.add(poolState.layout === 'strip' ? 'layout-strip' : 'layout-grid');
             layoutBtn.classList.remove('hidden');
+            minimizeBtn.classList.remove('hidden');
 
             if (poolState.layout === 'strip') {
                 layoutLabel.textContent = 'Izgara';
@@ -1191,48 +1182,45 @@
                 iconStrip.classList.remove('hidden');
             }
 
-            if (poolState.floating) {
-                floatBtn.classList.add('active');
-                floatBtnLabel.textContent = 'Sabitle';
-                minimizeBtn.classList.remove('hidden');
+            // Küçültme hem sabit hem yüzer modda köşedeki önizlemeli kapsüle dönüşür
+            if (poolState.minimized) {
+                snapBtn.classList.add('hidden');
+                poolWidget.classList.add('hidden');
+                poolWidget.style.left = '';
+                poolWidget.style.top = '';
+                poolWidget.style.bottom = '';
+                poolWidget.style.width = '';
+                poolWidget.style.height = '';
+                poolMinimizedPill.classList.add('is-visible');
+                applyPillPosition();
+            } else if (poolState.floating) {
+                poolWidget.classList.add('is-floating');
+                if (poolState.free && poolState.x !== null && poolState.y !== null) {
+                    const clamped = clampPoolRect(poolState.x, poolState.y, poolState.width, poolState.height);
+                    poolState.x = clamped.left;
+                    poolState.y = clamped.top;
+                    poolState.width = clamped.width;
+                    poolState.height = clamped.height;
 
-                if (poolState.minimized) {
-                    poolWidget.classList.add('hidden');
-                    poolMinimizedPill.classList.add('is-visible');
-                    applyPillPosition();
+                    poolWidget.classList.add('mode-float-free');
+                    poolWidget.style.left = `${clamped.left}px`;
+                    poolWidget.style.top = `${clamped.top}px`;
+                    poolWidget.style.bottom = 'auto';
+                    poolWidget.style.width = `${clamped.width}px`;
+                    poolWidget.style.height = `${clamped.height}px`;
+                    snapBtn.classList.remove('hidden');
                 } else {
-                    poolWidget.classList.add('is-floating');
-                    if (poolState.free && poolState.x !== null && poolState.y !== null) {
-                        const clamped = clampPoolRect(poolState.x, poolState.y, poolState.width, poolState.height);
-                        poolState.x = clamped.left;
-                        poolState.y = clamped.top;
-                        poolState.width = clamped.width;
-                        poolState.height = clamped.height;
-
-                        poolWidget.classList.add('mode-float-free');
-                        poolWidget.style.left = `${clamped.left}px`;
-                        poolWidget.style.top = `${clamped.top}px`;
-                        poolWidget.style.bottom = 'auto';
-                        poolWidget.style.width = `${clamped.width}px`;
-                        poolWidget.style.height = `${clamped.height}px`;
-                        snapBtn.classList.remove('hidden');
-                    } else {
-                        poolState.free = false;
-                        poolWidget.classList.add('mode-float-dock');
-                        poolWidget.style.left = '';
-                        poolWidget.style.top = '';
-                        poolWidget.style.bottom = '';
-                        poolWidget.style.width = '';
-                        poolWidget.style.height = '';
-                        snapBtn.classList.add('hidden');
-                    }
+                    poolState.free = false;
+                    poolWidget.classList.add('mode-float-dock');
+                    poolWidget.style.left = '';
+                    poolWidget.style.top = '';
+                    poolWidget.style.bottom = '';
+                    poolWidget.style.width = '';
+                    poolWidget.style.height = '';
+                    snapBtn.classList.add('hidden');
                 }
             } else {
-                floatBtn.classList.remove('active');
-                floatBtnLabel.textContent = 'Yüzdür';
                 snapBtn.classList.add('hidden');
-                minimizeBtn.classList.add('hidden');
-
                 poolWidget.classList.add('mode-docked');
                 poolWidget.style.left = '';
                 poolWidget.style.top = '';
@@ -1250,8 +1238,8 @@
         function applyPillPosition() {
             if (poolState.pillX !== null && poolState.pillY !== null) {
                 const rect = poolMinimizedPill.getBoundingClientRect();
-                const w = rect.width || 150;
-                const h = rect.height || 46;
+                const w = rect.width || 130;
+                const h = rect.height || 44;
                 const maxX = Math.max(8, window.innerWidth - w - 8);
                 const maxY = Math.max(8, window.innerHeight - h - 8);
                 poolState.pillX = Math.min(Math.max(8, poolState.pillX), maxX);
@@ -1275,33 +1263,68 @@
                 const dockH = poolWidget.offsetHeight || 160;
                 document.body.style.paddingBottom = `${dockH + 34}px`;
                 toastEl.style.bottom = `${dockH + 26}px`;
-            } else if (poolState.floating && poolState.minimized) {
+            } else if (poolState.minimized) {
                 document.body.style.paddingBottom = `${basePad + 54}px`;
-                toastEl.style.bottom = '74px';
+                toastEl.style.bottom = isSmall ? '72px' : '74px';
             } else {
                 document.body.style.paddingBottom = `${basePad}px`;
                 toastEl.style.bottom = '16px';
             }
         }
 
-        function updatePoolMeta() {
+        function updatePoolMetaAndFilter() {
             const poolImages = state.images.filter(img => img.tierId === 'pool');
-            const count = poolImages.length;
-            const total = state.images.length;
+            const totalPool = poolImages.length;
+            const totalAll = state.images.length;
+            const q = normalizeTr(poolSearchQuery);
+            let matchedCount = 0;
+
+            const poolEl = document.getElementById('imagePool');
+            const wrappers = poolEl.querySelectorAll('.draggable-wrapper');
+            wrappers.forEach(w => {
+                const id = w.getAttribute('data-img-id');
+                const imgData = state.images.find(img => img.id === id);
+                const matches = !q || normalizeTr(imgData ? imgData.name : '').includes(q);
+                w.classList.toggle('is-search-hidden', !matches);
+                if (matches) matchedCount++;
+            });
+
+            const countTextEl = document.getElementById('poolCountText');
             const statusDot = document.getElementById('poolStatusDot');
             const pillCountText = document.getElementById('pillCountText');
-            const pillStatusDot = document.getElementById('pillStatusDot');
             const pillStack = document.getElementById('pillMiniStack');
 
-            const dotClass = (total > 0 && count === 0)
-                ? 'w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0'
-                : (count > 0 ? 'w-1.5 h-1.5 rounded-full bg-indigo-400 flex-shrink-0' : 'w-1.5 h-1.5 rounded-full bg-gray-500 flex-shrink-0');
+            if (q && totalPool > 0) {
+                countTextEl.textContent = `${matchedCount} / ${totalPool} görsel`;
+                statusDot.className = matchedCount > 0
+                    ? 'w-1.5 h-1.5 rounded-full bg-indigo-400'
+                    : 'w-1.5 h-1.5 rounded-full bg-amber-400';
+            } else if (totalAll > 0 && totalPool === 0) {
+                countTextEl.textContent = 'Hepsi dizildi';
+                statusDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+            } else {
+                countTextEl.textContent = `${totalPool} görsel`;
+                statusDot.className = totalPool > 0
+                    ? 'w-1.5 h-1.5 rounded-full bg-indigo-400'
+                    : 'w-1.5 h-1.5 rounded-full bg-gray-500';
+            }
 
-            statusDot.className = dotClass;
-            pillStatusDot.className = dotClass;
-            pillCountText.textContent = `${count} görsel`;
+            // Boş veya arama sonucu bulunamadı mesajı
+            if (totalPool === 0) {
+                poolEmptyState.textContent = totalAll > 0
+                    ? 'Tüm görseller katmanlara yerleştirildi!'
+                    : "Fotoğraf sürükleyip bırak veya 'Resim Yükle'ye tıkla";
+                poolEmptyState.classList.add('is-visible');
+            } else if (q && matchedCount === 0) {
+                poolEmptyState.textContent = `"${poolSearchQuery.trim()}" ile eşleşen görsel yok`;
+                poolEmptyState.classList.add('is-visible');
+            } else {
+                poolEmptyState.textContent = '';
+                poolEmptyState.classList.remove('is-visible');
+            }
 
-            // Kapsül içindeki üst üste minik önizleme görselleri
+            // Küçültülmüş kapsül içeriği (yalnızca önizleme ve sayı)
+            pillCountText.textContent = (totalAll > 0 && totalPool === 0) ? 'Tamamlandı' : `${totalPool} görsel`;
             pillStack.innerHTML = '';
             const previewImgs = poolImages.slice(0, 3);
             if (previewImgs.length === 0) {
@@ -1319,20 +1342,18 @@
                 });
             }
 
-            applyPoolSearch();
             requestAnimationFrame(syncPoolSpacer);
         }
 
-        // --- AÇILIR KAPANIR GÖRSEL ARAMA (TÜRKÇE KARAKTER DUYARLI) ---
+        // --- ARAMA KONTROLLERİ ---
         function setPoolSearchOpen(open, shouldFocus = false) {
-            poolSearchOpen = open;
-            poolSearchWrap.classList.toggle('is-open', open);
-            poolDragHandle.classList.toggle('search-is-open', open);
-            poolSearchToggle.setAttribute('aria-expanded', String(open));
-            poolSearchToggle.title = open ? 'Aramayı kapat' : 'Görselleri ada göre ara (Kısayol: /)';
+            poolSearchOpen = Boolean(open);
+            poolSearchWrap.classList.toggle('is-open', poolSearchOpen);
+            poolSearchToggleBtn.classList.toggle('active', poolSearchOpen);
+            poolSearchToggleBtn.setAttribute('aria-expanded', poolSearchOpen ? 'true' : 'false');
 
-            if (open) {
-                if (poolState.floating && poolState.minimized) {
+            if (poolSearchOpen) {
+                if (poolState.minimized) {
                     poolState.minimized = false;
                     applyPoolState();
                     savePoolState();
@@ -1344,101 +1365,38 @@
                 poolSearchQuery = '';
                 poolSearchInput.value = '';
                 poolSearchInput.blur();
-                applyPoolSearch();
+                updatePoolMetaAndFilter();
             }
         }
 
         function togglePoolSearch() {
-            hideImageTooltip();
-            setPoolSearchOpen(!poolSearchOpen, true);
+            setPoolSearchOpen(!poolSearchOpen, !poolSearchOpen);
         }
 
-        function clearPoolSearch(refocus = false) {
-            poolSearchQuery = '';
-            poolSearchInput.value = '';
-            applyPoolSearch();
-            if (refocus) poolSearchInput.focus();
-        }
-
-        function applyPoolSearch() {
-            const rawQuery = poolSearchQuery.trim();
-            const normalizedQuery = rawQuery.toLocaleLowerCase('tr-TR');
-            const poolEl = document.getElementById('imagePool');
-            const emptyStateEl = document.getElementById('poolEmptyState');
-            const countTextEl = document.getElementById('poolCountText');
-            const countBadgeEl = document.getElementById('poolCountBadge');
-
-            poolSearchClear.classList.toggle('hidden', rawQuery.length === 0);
-
-            const poolWrappers = Array.from(poolEl.querySelectorAll('.draggable-wrapper'));
-            const totalInPool = poolWrappers.length;
-            const totalImages = state.images.length;
-            let visibleCount = 0;
-
-            poolWrappers.forEach(wrapper => {
-                const imgName = (wrapper.dataset.imgName || '').toLocaleLowerCase('tr-TR');
-                const matches = !normalizedQuery || imgName.includes(normalizedQuery);
-                wrapper.classList.toggle('is-filtered-out', !matches);
-                if (matches) {
-                    visibleCount++;
-                } else if (activeTooltipTarget === wrapper) {
-                    hideImageTooltip();
-                }
-            });
-
-            if (normalizedQuery) {
-                countTextEl.textContent = `${visibleCount}/${totalInPool} görsel`;
-                countBadgeEl.title = `Arama sonucu: ${visibleCount} / ${totalInPool} görsel`;
-            } else {
-                countTextEl.textContent = `${totalInPool} görsel`;
-                countBadgeEl.title = (totalImages > 0 && totalInPool === 0)
-                    ? 'Tüm görseller katmanlara yerleştirildi'
-                    : `Bekleyen görsel sayısı: ${totalInPool}`;
-            }
-
-            if (totalInPool === 0) {
-                emptyStateEl.textContent = totalImages > 0
-                    ? 'Tüm görseller katmanlara yerleştirildi!'
-                    : "Fotoğraf sürükleyip bırak veya 'Resim Yükle'ye tıkla";
-                emptyStateEl.classList.remove('hidden');
-            } else if (visibleCount === 0 && normalizedQuery) {
-                emptyStateEl.textContent = `"${rawQuery}" ile eşleşen görsel bulunamadı`;
-                emptyStateEl.classList.remove('hidden');
-            } else {
-                emptyStateEl.classList.add('hidden');
-            }
+        function clearAndClosePoolSearch() {
+            setPoolSearchOpen(false, false);
         }
 
         poolSearchInput.addEventListener('input', (e) => {
             poolSearchQuery = e.target.value;
-            applyPoolSearch();
+            updatePoolMetaAndFilter();
         });
 
-        poolSearchInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-                e.preventDefault();
-                e.stopPropagation();
-                setPoolSearchOpen(false);
-            }
-        });
-
+        // --- MOD GEÇİŞLERİ ---
         function toggleFloatingPool() {
             hideImageTooltip();
             poolState.floating = !poolState.floating;
             poolState.minimized = false;
-            showToast(poolState.floating ? "Görsel kutusu yüzer moda alındı." : "Görsel kutusu tablonun altına sabitlendi.");
+            showToast(poolState.floating
+                ? "Yüzer mod açık · Sabitlemek için üst şeride çift tıkla"
+                : "Sabit mod açık · Yüzdürmek için üst şeride çift tıkla");
             applyPoolState();
             savePoolState();
         }
 
         function togglePoolMinimize() {
             hideImageTooltip();
-            if (!poolState.floating) {
-                poolState.floating = true;
-                poolState.minimized = true;
-            } else {
-                poolState.minimized = !poolState.minimized;
-            }
+            poolState.minimized = !poolState.minimized;
             applyPoolState();
             savePoolState();
         }
@@ -1451,17 +1409,16 @@
         }
 
         function snapPoolToDock() {
-            hideImageTooltip();
             poolState.free = false;
             poolState.minimized = false;
             poolState.x = null;
             poolState.y = null;
             applyPoolState();
             savePoolState();
-            showToast("Görsel kutusu alt ortaya hizalandı.");
+            showToast("Alt ortaya hizalandı.");
         }
 
-        // Şerit modunda fare tekerleği ile yatay kaydırma (hem sabit hem yüzer modda)
+        // Şerit modunda (hem sabit hem yüzer) fare tekerleği ile yatay kaydırma
         document.getElementById('imagePool').addEventListener('wheel', (e) => {
             if (poolState.layout === 'strip' && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
                 const el = e.currentTarget;
@@ -1472,16 +1429,29 @@
             }
         }, { passive: false });
 
-        // --- YÜZER PENCEREYİ SÜRÜKLEME ---
-        function startPoolWindowDrag(e) {
-            if (!poolState.floating || poolState.minimized) return;
-            if (e.type === 'mousedown' && e.button !== 0) return;
-            if (e.type.includes('touch') && (!e.touches || e.touches.length !== 1)) return;
-            if (e.target.closest('button, input, label, .pool-search-wrap')) return;
+        // --- YÜZER PENCERE SÜRÜKLEME + ÜST ŞERİT ÇİFT TIK / ÇİFT DOKUNMA ---
+        let poolWinDrag = null;
+        let lastHeaderTapTime = 0;
+        let headerTouchStartPos = null;
+        let ignoreHeaderMouseUntil = 0;
 
-            hideImageTooltip();
-            const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
-            const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+        function startPoolWindowDrag(e) {
+            if (e.target.closest('button, input, label, .pool-search-wrap')) return;
+            const isTouch = e.type === 'touchstart';
+
+            if (isTouch) {
+                ignoreHeaderMouseUntil = Date.now() + 600;
+                if (!e.touches || e.touches.length !== 1) return;
+                headerTouchStartPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            } else {
+                if (Date.now() < ignoreHeaderMouseUntil) return;
+                if (e.button !== 0) return;
+            }
+
+            if (!poolState.floating || poolState.minimized) return;
+
+            const clientX = isTouch ? e.touches[0].clientX : e.clientX;
+            const clientY = isTouch ? e.touches[0].clientY : e.clientY;
             const rect = poolWidget.getBoundingClientRect();
 
             poolWinDrag = {
@@ -1496,31 +1466,36 @@
             document.addEventListener('touchmove', movePoolWindowDrag, { passive: false });
             document.addEventListener('mouseup', endPoolWindowDrag);
             document.addEventListener('touchend', endPoolWindowDrag);
+            document.addEventListener('touchcancel', endPoolWindowDrag);
         }
 
         function movePoolWindowDrag(e) {
             if (!poolWinDrag) return;
-            if (e.type.includes('touch') && (!e.touches || !e.touches[0])) return;
-            const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
-            const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+            const isTouch = e.type.includes('touch');
+            const clientX = isTouch ? (e.touches[0] && e.touches[0].clientX) : e.clientX;
+            const clientY = isTouch ? (e.touches[0] && e.touches[0].clientY) : e.clientY;
+            if (!isFiniteNumber(clientX) || !isFiniteNumber(clientY)) return;
+
             const dx = clientX - poolWinDrag.startX;
             const dy = clientY - poolWinDrag.startY;
 
-            if (!poolWinDrag.moved && (Math.abs(dx) > 5 || Math.abs(dy) > 5)) {
+            if (!poolWinDrag.moved && Math.hypot(dx, dy) > 6) {
                 poolWinDrag.moved = true;
+                hideImageTooltip();
                 poolWidget.classList.add('is-interacting');
                 if (!poolState.free) {
                     const rect = poolWidget.getBoundingClientRect();
-                    const clampedInit = clampPoolRect(rect.left, rect.top, rect.width, Math.max(rect.height, 150));
+                    const targetW = Math.min(rect.width, window.innerWidth - 16);
+                    const targetH = Math.max(rect.height, 148);
                     poolState.free = true;
-                    poolState.width = clampedInit.width;
-                    poolState.height = clampedInit.height;
-                    poolWinDrag.originLeft = clampedInit.left;
-                    poolWinDrag.originTop = clampedInit.top;
+                    poolState.width = targetW;
+                    poolState.height = targetH;
+                    poolWinDrag.originLeft = rect.left;
+                    poolWinDrag.originTop = rect.top;
                     poolWidget.classList.remove('mode-float-dock');
                     poolWidget.classList.add('mode-float-free');
-                    poolWidget.style.width = `${clampedInit.width}px`;
-                    poolWidget.style.height = `${clampedInit.height}px`;
+                    poolWidget.style.width = `${targetW}px`;
+                    poolWidget.style.height = `${targetH}px`;
                     poolWidget.style.bottom = 'auto';
                     document.getElementById('poolSnapBtn').classList.remove('hidden');
                 }
@@ -1543,13 +1518,15 @@
 
         function endPoolWindowDrag() {
             if (!poolWinDrag) return;
-            poolWidget.classList.remove('is-interacting');
             const wasMoved = poolWinDrag.moved;
+            poolWidget.classList.remove('is-interacting');
             document.removeEventListener('mousemove', movePoolWindowDrag);
             document.removeEventListener('touchmove', movePoolWindowDrag);
             document.removeEventListener('mouseup', endPoolWindowDrag);
             document.removeEventListener('touchend', endPoolWindowDrag);
+            document.removeEventListener('touchcancel', endPoolWindowDrag);
             poolWinDrag = null;
+
             if (wasMoved) {
                 syncPoolSpacer();
                 savePoolState();
@@ -1558,21 +1535,49 @@
 
         poolDragHandle.addEventListener('mousedown', startPoolWindowDrag);
         poolDragHandle.addEventListener('touchstart', startPoolWindowDrag, { passive: true });
+
+        // Masaüstü çift tıklama: Yüzer / Sabit geçişi
         poolDragHandle.addEventListener('dblclick', (e) => {
             if (e.target.closest('button, input, label, .pool-search-wrap')) return;
-            if (poolState.floating && poolState.free) snapPoolToDock();
+            toggleFloatingPool();
+        });
+
+        // Dokunmatik çift dokunma: Yüzer / Sabit geçişi
+        poolDragHandle.addEventListener('touchend', (e) => {
+            if (e.target.closest('button, input, label, .pool-search-wrap')) {
+                headerTouchStartPos = null;
+                return;
+            }
+            if (!headerTouchStartPos) return;
+            const touch = e.changedTouches && e.changedTouches[0];
+            if (touch && Math.hypot(touch.clientX - headerTouchStartPos.x, touch.clientY - headerTouchStartPos.y) > 10) {
+                headerTouchStartPos = null;
+                lastHeaderTapTime = 0;
+                return;
+            }
+            headerTouchStartPos = null;
+            const now = Date.now();
+            if (now - lastHeaderTapTime < 320 && now - lastHeaderTapTime > 40) {
+                lastHeaderTapTime = 0;
+                if (e.cancelable) e.preventDefault();
+                toggleFloatingPool();
+            } else {
+                lastHeaderTapTime = now;
+            }
         });
 
         // --- SERBEST PENCERE BOYUTLANDIRMA ---
+        let poolResizeState = null;
+
         function startPoolResize(e) {
             if (!poolState.floating || !poolState.free) return;
-            if (e.type.includes('touch') && (!e.touches || e.touches.length !== 1)) return;
+            const isTouch = e.type.includes('touch');
+            if (isTouch && (!e.touches || e.touches.length !== 1)) return;
             e.stopPropagation();
             if (e.cancelable) e.preventDefault();
-            hideImageTooltip();
 
-            const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
-            const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+            const clientX = isTouch ? e.touches[0].clientX : e.clientX;
+            const clientY = isTouch ? e.touches[0].clientY : e.clientY;
             const rect = poolWidget.getBoundingClientRect();
 
             poolResizeState = {
@@ -1584,22 +1589,24 @@
                 top: rect.top
             };
             poolWidget.classList.add('is-interacting');
+            hideImageTooltip();
 
             document.addEventListener('mousemove', movePoolResize);
             document.addEventListener('touchmove', movePoolResize, { passive: false });
             document.addEventListener('mouseup', endPoolResize);
             document.addEventListener('touchend', endPoolResize);
+            document.addEventListener('touchcancel', endPoolResize);
         }
 
         function movePoolResize(e) {
             if (!poolResizeState) return;
-            if (e.type.includes('touch') && (!e.touches || !e.touches[0])) return;
             if (e.cancelable) e.preventDefault();
-            const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
-            const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+            const isTouch = e.type.includes('touch');
+            const clientX = isTouch ? (e.touches[0] && e.touches[0].clientX) : e.clientX;
+            const clientY = isTouch ? (e.touches[0] && e.touches[0].clientY) : e.clientY;
+            if (!isFiniteNumber(clientX) || !isFiniteNumber(clientY)) return;
 
-            const minW = Math.min(260, Math.max(200, window.innerWidth - poolResizeState.left - 8));
-            const newW = Math.max(minW, Math.min(window.innerWidth - poolResizeState.left - 8, poolResizeState.startW + (clientX - poolResizeState.startX)));
+            const newW = Math.max(240, Math.min(window.innerWidth - poolResizeState.left - 8, poolResizeState.startW + (clientX - poolResizeState.startX)));
             const newH = Math.max(124, Math.min(window.innerHeight - poolResizeState.top - 8, poolResizeState.startH + (clientY - poolResizeState.startY)));
 
             poolState.width = newW;
@@ -1611,23 +1618,34 @@
         function endPoolResize() {
             if (!poolResizeState) return;
             poolWidget.classList.remove('is-interacting');
+            savePoolState();
             document.removeEventListener('mousemove', movePoolResize);
             document.removeEventListener('touchmove', movePoolResize);
             document.removeEventListener('mouseup', endPoolResize);
             document.removeEventListener('touchend', endPoolResize);
+            document.removeEventListener('touchcancel', endPoolResize);
             poolResizeState = null;
-            savePoolState();
         }
 
         poolResizeHandle.addEventListener('mousedown', startPoolResize);
         poolResizeHandle.addEventListener('touchstart', startPoolResize, { passive: false });
 
-        // --- KÜÇÜLTÜLMÜŞ KAPSÜL (SÜRÜKLE & TIKLA) ---
+        // --- KÜÇÜLTÜLMÜŞ KAPSÜL SÜRÜKLEME & TIKLAMA ---
+        let pillDrag = null;
+        let ignorePillMouseUntil = 0;
+
         function startPillDrag(e) {
-            if (e.type === 'mousedown' && e.button !== 0) return;
-            if (e.type.includes('touch') && (!e.touches || e.touches.length !== 1)) return;
-            const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
-            const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+            const isTouch = e.type === 'touchstart';
+            if (isTouch) {
+                ignorePillMouseUntil = Date.now() + 600;
+                if (!e.touches || e.touches.length !== 1) return;
+            } else {
+                if (Date.now() < ignorePillMouseUntil) return;
+                if (e.button !== 0) return;
+            }
+
+            const clientX = isTouch ? e.touches[0].clientX : e.clientX;
+            const clientY = isTouch ? e.touches[0].clientY : e.clientY;
             const rect = poolMinimizedPill.getBoundingClientRect();
 
             pillDrag = {
@@ -1644,17 +1662,20 @@
             document.addEventListener('touchmove', movePillDrag, { passive: false });
             document.addEventListener('mouseup', endPillDrag);
             document.addEventListener('touchend', endPillDrag);
+            document.addEventListener('touchcancel', endPillDrag);
         }
 
         function movePillDrag(e) {
             if (!pillDrag) return;
-            if (e.type.includes('touch') && (!e.touches || !e.touches[0])) return;
-            const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
-            const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+            const isTouch = e.type.includes('touch');
+            const clientX = isTouch ? (e.touches[0] && e.touches[0].clientX) : e.clientX;
+            const clientY = isTouch ? (e.touches[0] && e.touches[0].clientY) : e.clientY;
+            if (!isFiniteNumber(clientX) || !isFiniteNumber(clientY)) return;
+
             const dx = clientX - pillDrag.startX;
             const dy = clientY - pillDrag.startY;
 
-            if (!pillDrag.moved && (Math.abs(dx) > 5 || Math.abs(dy) > 5)) {
+            if (!pillDrag.moved && Math.hypot(dx, dy) > 6) {
                 pillDrag.moved = true;
                 poolMinimizedPill.classList.add('is-interacting');
             }
@@ -1676,19 +1697,19 @@
 
         function endPillDrag(e) {
             if (!pillDrag) return;
-            poolMinimizedPill.classList.remove('is-interacting');
             const wasMoved = pillDrag.moved;
+            const cancelled = e && e.type === 'touchcancel';
+            poolMinimizedPill.classList.remove('is-interacting');
             document.removeEventListener('mousemove', movePillDrag);
             document.removeEventListener('touchmove', movePillDrag);
             document.removeEventListener('mouseup', endPillDrag);
             document.removeEventListener('touchend', endPillDrag);
+            document.removeEventListener('touchcancel', endPillDrag);
             pillDrag = null;
-
-            if (e && e.type === 'blur') return;
 
             if (wasMoved) {
                 savePoolState();
-            } else {
+            } else if (!cancelled) {
                 poolState.minimized = false;
                 applyPoolState();
                 savePoolState();
@@ -1706,11 +1727,13 @@
             }
         });
 
-        // Klavye kısayolları: Esc = Modal/Arama kapat, F = Yüzmeyi aç/kapat, M = Küçült/Aç, / = Ara
+        // --- KLAVYE KISAYOLLARI ---
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 if (!document.getElementById('imageViewerModal').classList.contains('hidden')) {
                     closeImageViewer();
+                } else if (!document.getElementById('saveAsModal').classList.contains('hidden')) {
+                    closeSaveAsModal();
                 } else if (!document.getElementById('renameModal').classList.contains('hidden')) {
                     closeRenameModal();
                 } else if (!document.getElementById('settingsModal').classList.contains('hidden')) {
@@ -1733,7 +1756,7 @@
             if (k === 'f') {
                 e.preventDefault();
                 toggleFloatingPool();
-            } else if (k === 'm' && poolState.floating) {
+            } else if (k === 'm') {
                 e.preventDefault();
                 togglePoolMinimize();
             } else if (e.key === '/') {
@@ -1745,20 +1768,12 @@
         window.addEventListener('resize', () => {
             adjustTierLabelSizes();
             hideImageTooltip();
-            if (poolState.floating) applyPoolState();
+            hideContextMenu();
+            if (poolState.floating || poolState.minimized) applyPoolState();
         });
 
-        window.addEventListener('blur', () => {
-            if (dragState) endDrag({ type: 'blur' });
-            if (tierDragState) endTierDrag();
-            if (poolWinDrag) endPoolWindowDrag();
-            if (poolResizeState) endPoolResize();
-            if (pillDrag) endPillDrag({ type: 'blur' });
-        });
-
-        // --- TÜM RESİMLERİ GERİ KOY ---
+        // --- GERİ KOY ---
         function putAllBackToPool() {
-            hideImageTooltip();
             let hasChanges = false;
             state.images.forEach(img => {
                 if (img.tierId !== 'pool') {
@@ -1768,33 +1783,30 @@
             });
 
             if (hasChanges) {
-                if (poolSearchOpen) setPoolSearchOpen(false);
                 renderAll();
-                if (poolState.floating && poolState.minimized) {
-                    poolMinimizedPill.classList.remove('pop-anim');
-                    void poolMinimizedPill.offsetWidth;
-                    poolMinimizedPill.classList.add('pop-anim');
-                }
-                showToast("Tüm resimler geri konuldu!");
+                showToast("Tüm görseller geri konuldu!");
             } else {
-                showToast("Zaten tüm resimler bekliyor.", true);
+                showToast("Tüm görseller zaten listenin altında.", true);
             }
         }
 
-        // --- JSON İLE KAYDETME VE YÜKLEME ---
+        // --- JSON KAYDETME VE YÜKLEME ---
         function exportJSON() {
             try {
+                const titleText = mainTitleEl.innerText.trim() || 'Benim Katman Listem';
                 const exportData = {
-                    title: document.getElementById('main-title').innerText.trim() || "Benim Katman Listem",
+                    title: titleText,
                     state: state
                 };
                 const jsonStr = JSON.stringify(exportData);
-                const blob = new Blob([jsonStr], { type: "application/json" });
+                const blob = new Blob([jsonStr], { type: 'application/json' });
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = sanitizeFilename(exportData.title) + ".json";
+                a.download = sanitizeFilename(titleText) + '.json';
+                document.body.appendChild(a);
                 a.click();
+                a.remove();
                 setTimeout(() => URL.revokeObjectURL(url), 1000);
                 showToast("Liste dosyası başarıyla indirildi!");
             } catch (err) {
@@ -1805,246 +1817,234 @@
 
         const jsonInput = document.getElementById('jsonInput');
         if (jsonInput) {
-            jsonInput.addEventListener('change', function(e) {
-                const file = e.target.files[0];
+            jsonInput.addEventListener('change', function (e) {
+                const file = e.target.files && e.target.files[0];
                 if (!file) return;
 
                 const reader = new FileReader();
                 reader.onload = (event) => {
                     try {
-                        const data = JSON.parse(event.target.result);
-                        if (data && data.state && Array.isArray(data.state.tiers) && Array.isArray(data.state.images)) {
-                            const sanitizedTiers = data.state.tiers
-                                .filter(t => t && typeof t === 'object')
-                                .map((t, idx) => ({
-                                    id: String(t.id ?? ('t_' + Date.now() + '_' + idx)),
-                                    name: String(t.name ?? 'İsimsiz'),
-                                    color: String(t.color ?? '#6366f1')
-                                }));
-
-                            if (sanitizedTiers.length === 0) {
-                                throw new Error("Listede geçerli katman yok");
-                            }
-
-                            const sanitizedImages = data.state.images
-                                .filter(img => img && typeof img === 'object' && typeof img.src === 'string' && img.src.length > 0)
-                                .map((img, idx) => ({
-                                    id: String(img.id ?? ('img_' + Date.now() + '_' + idx)),
-                                    src: img.src,
-                                    tierId: String(img.tierId ?? 'pool'),
-                                    name: String(img.name ?? '')
-                                }));
-
-                            state = { tiers: sanitizedTiers, images: sanitizedImages };
-                            document.getElementById('main-title').innerText = String(data.title || "Benim Katman Listem");
-                            setPoolSearchOpen(false);
-                            renderAll();
-                            showToast("Liste başarıyla yüklendi!");
-                        } else {
-                            throw new Error("Geçersiz JSON formatı");
+                        const data = JSON.parse(String(event.target.result || ''));
+                        if (!data || !data.state || !Array.isArray(data.state.tiers) || !Array.isArray(data.state.images)) {
+                            throw new Error('Geçersiz JSON formatı');
                         }
+                        const validTiers = data.state.tiers
+                            .filter(t => t && typeof t.id === 'string' && typeof t.name === 'string')
+                            .map((t, idx) => ({
+                                id: t.id || `t_${Date.now()}_${idx}`,
+                                name: t.name,
+                                color: typeof t.color === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(t.color) ? t.color : '#6366f1'
+                            }));
+                        if (validTiers.length === 0) throw new Error('En az bir katman gerekli');
+
+                        const tierIds = new Set(validTiers.map(t => t.id));
+                        const validImages = data.state.images
+                            .filter(img => img && typeof img.id === 'string' && typeof img.src === 'string')
+                            .map(img => ({
+                                id: img.id,
+                                src: img.src,
+                                tierId: img.tierId === 'pool' || tierIds.has(img.tierId) ? img.tierId : 'pool',
+                                name: typeof img.name === 'string' ? img.name : ''
+                            }));
+
+                        state = { tiers: validTiers, images: validImages };
+                        mainTitleEl.textContent = (typeof data.title === 'string' && data.title.trim()) ? data.title.trim() : 'Benim Katman Listem';
+                        renderAll();
+                        showToast("Liste başarıyla yüklendi!");
                     } catch (err) {
                         console.error("Yükleme Hatası:", err);
-                        showToast("Dosya okunurken bir sorun oluştu! Geçerli bir liste dosyası seçin.", true);
+                        showToast("Dosya okunamadı! Geçerli bir KatmanList JSON dosyası seçin.", true);
                     }
                 };
-                reader.onerror = () => {
-                    showToast("Dosya okunurken bir hata oluştu.", true);
-                };
+                reader.onerror = () => showToast("Dosya okunurken bir sorun oluştu.", true);
                 reader.readAsText(file);
                 this.value = '';
             });
         }
 
-        // Dışarıya tıklanınca sağ tık menüsünü gizleme
-        document.addEventListener('mousedown', hideContextMenuEvent);
-        document.addEventListener('touchstart', hideContextMenuEvent, { passive: true });
-
+        // Dışarı tıklanınca sağ tık menülerini gizle
         function hideContextMenuEvent(e) {
-            if (!e.target.closest('#contextMenu')) {
+            if (!e.target.closest('#contextMenu') && !e.target.closest('#exportContextMenu')) {
                 hideContextMenu();
             }
         }
+        document.addEventListener('mousedown', hideContextMenuEvent);
+        document.addEventListener('touchstart', hideContextMenuEvent, { passive: true });
 
         // --- RENDER İŞLEMLERİ ---
         function renderAll() {
             hideImageTooltip();
             const tierListEl = document.getElementById('tierList');
             const poolEl = document.getElementById('imagePool');
-            const tierZoneMap = new Map();
 
             tierListEl.innerHTML = '';
             poolEl.innerHTML = '';
 
             state.tiers.forEach((tier, index) => {
                 const isLast = index === state.tiers.length - 1;
-                const borderClass = isLast ? '' : 'border-b border-[#0f1115]';
-
                 const row = document.createElement('div');
-                row.className = `flex min-h-[64px] sm:min-h-[80px] bg-[#1e222a] ${borderClass} group relative`;
+                row.className = `flex min-h-[64px] sm:min-h-[80px] bg-[#1e222a] ${isLast ? '' : 'border-b border-[#0f1115]'} group relative`;
                 row.setAttribute('data-tier-id', tier.id);
 
-                const labelBox = document.createElement('div');
-                labelBox.className = 'w-20 sm:w-24 flex-shrink-0 flex items-center justify-center p-1 sm:p-2 tier-label-container overflow-hidden cursor-grab active:cursor-grabbing touch-none';
-                labelBox.style.backgroundColor = tier.color;
-                labelBox.style.borderRight = '2px solid #0f1115';
-                labelBox.title = 'Katmanın yerini değiştirmek için sürükle';
-                labelBox.addEventListener('mousedown', (ev) => startTierDrag(ev, tier.id));
-                labelBox.addEventListener('touchstart', (ev) => startTierDrag(ev, tier.id), { passive: true });
+                const labelContainer = document.createElement('div');
+                labelContainer.className = 'w-20 sm:w-24 flex-shrink-0 flex items-center justify-center p-1 sm:p-2 tier-label-container overflow-hidden cursor-grab active:cursor-grabbing touch-none';
+                labelContainer.style.backgroundColor = tier.color;
+                labelContainer.style.borderRight = '2px solid #0f1115';
+                labelContainer.title = 'Katmanın yerini değiştirmek için sürükle';
+                labelContainer.addEventListener('mousedown', (e) => startTierDrag(e, tier.id));
+                labelContainer.addEventListener('touchstart', (e) => startTierDrag(e, tier.id), { passive: false });
 
-                const labelSpan = document.createElement('span');
-                labelSpan.className = 'font-bold tier-label text-center max-w-full leading-tight inline-block pointer-events-none';
-                labelSpan.style.fontSize = '24px';
-                labelSpan.textContent = tier.name;
-                labelBox.appendChild(labelSpan);
+                const span = document.createElement('span');
+                span.className = 'font-bold tier-label text-center leading-tight inline-block pointer-events-none';
+                span.style.fontSize = '24px';
+                span.textContent = tier.name;
+                labelContainer.appendChild(span);
 
                 const dropZone = document.createElement('div');
                 dropZone.className = 'flex-1 p-2 flex flex-wrap gap-2 items-start content-start drop-zone-content';
 
-                row.appendChild(labelBox);
+                row.appendChild(labelContainer);
                 row.appendChild(dropZone);
                 tierListEl.appendChild(row);
-                tierZoneMap.set(tier.id, dropZone);
+            });
+
+            // Katman drop zone'larını hızlı erişim için Map'te tut
+            const tierDropMap = new Map();
+            tierListEl.querySelectorAll('[data-tier-id]').forEach(row => {
+                tierDropMap.set(row.getAttribute('data-tier-id'), row.querySelector('.drop-zone-content'));
             });
 
             state.images.forEach(imgData => {
                 const wrapper = document.createElement('div');
-                wrapper.className = 'draggable-wrapper relative group';
+                wrapper.className = 'draggable-wrapper group';
                 wrapper.setAttribute('data-img-id', imgData.id);
-                wrapper.dataset.imgName = imgData.name || '';
 
                 const imgEl = document.createElement('img');
                 imgEl.src = imgData.src;
                 imgEl.alt = imgData.name || '';
                 imgEl.className = 'draggable-item';
-
                 wrapper.appendChild(imgEl);
 
-                // Özel Tooltip (yalnızca fare/kalem hover'ında açılır, dokunmatikte takılı kalmaz)
+                // Yalnızca fare ile üzerine gelindiğinde özel baloncuk göster
                 wrapper.addEventListener('pointerenter', (e) => {
-                    if (e.pointerType === 'touch') return;
-                    showImageTooltip(wrapper, wrapper.dataset.imgName);
-                });
-                wrapper.addEventListener('pointerleave', () => {
-                    if (activeTooltipTarget === wrapper) {
-                        hideImageTooltip();
-                    } else {
-                        clearTimeout(tooltipShowTimer);
+                    if (e.pointerType === 'mouse') {
+                        showImageTooltip(wrapper, imgData.name);
                     }
                 });
+                wrapper.addEventListener('pointerleave', hideImageTooltip);
 
                 wrapper.addEventListener('mousedown', startDrag);
                 wrapper.addEventListener('touchstart', startDrag, { passive: false });
-
                 wrapper.addEventListener('contextmenu', (e) => {
                     e.preventDefault();
                     hideImageTooltip();
-                    showContextMenu(e, imgData.id);
+                    showImageContextMenu(e.clientX, e.clientY, imgData.id);
                 });
 
-                if (imgData.tierId === 'pool') {
-                    poolEl.appendChild(wrapper);
+                const targetTier = imgData.tierId === 'pool' ? poolEl : tierDropMap.get(imgData.tierId);
+                if (targetTier) {
+                    targetTier.appendChild(wrapper);
                 } else {
-                    const targetTier = tierZoneMap.get(imgData.tierId);
-                    if (targetTier) {
-                        targetTier.appendChild(wrapper);
-                    } else {
-                        imgData.tierId = 'pool';
-                        poolEl.appendChild(wrapper);
-                    }
+                    imgData.tierId = 'pool';
+                    poolEl.appendChild(wrapper);
                 }
             });
 
             adjustTierLabelSizes();
-            updatePoolMeta();
+            updatePoolMetaAndFilter();
         }
 
-        // --- YAZI BOYUTUNU OTOMATİK KÜÇÜLTME MANTIĞI ---
+        // --- KATMAN YAZI BOYUTUNU OTOMATİK AYARLAMA ---
         function adjustTierLabelSizes() {
             const containers = document.querySelectorAll('.tier-label-container');
             containers.forEach(container => {
-                if (container.clientWidth === 0 || container.clientHeight === 0) return;
                 const span = container.querySelector('.tier-label');
+                if (!span) return;
                 span.style.fontSize = '24px';
 
                 let fontSize = 24;
                 const minFontSize = 10;
-
-                const cs = window.getComputedStyle(container);
-                const paddingX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
-                const paddingY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
-
+                const styles = window.getComputedStyle(container);
+                const paddingX = (parseFloat(styles.paddingLeft) || 0) + (parseFloat(styles.paddingRight) || 0);
+                const paddingY = (parseFloat(styles.paddingTop) || 0) + (parseFloat(styles.paddingBottom) || 0);
                 const maxWidth = container.clientWidth - paddingX;
                 const maxHeight = container.clientHeight - paddingY;
+                if (maxWidth <= 0 || maxHeight <= 0) return;
 
-                while ((span.offsetWidth > maxWidth || span.offsetHeight > maxHeight) && fontSize > minFontSize) {
+                while ((span.scrollWidth > maxWidth || span.offsetHeight > maxHeight) && fontSize > minFontSize) {
                     fontSize--;
-                    span.style.fontSize = fontSize + 'px';
+                    span.style.fontSize = `${fontSize}px`;
                 }
             });
         }
 
-        // --- KATMAN (TIER) SÜRÜKLE VE BIRAK MANTIĞI ---
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(() => adjustTierLabelSizes()).catch(() => {});
+        }
+
+        // --- KATMAN (TIER) SÜRÜKLE VE BIRAK ---
+        let tierDragState = null;
+
         function startTierDrag(e, id) {
             if (e.type === 'mousedown' && e.button !== 0) return;
-            if (e.type.includes('touch') && (!e.touches || e.touches.length !== 1)) return;
-            const rows = Array.from(document.getElementById('tierList').children);
-            const targetRow = rows.find(row => row.getAttribute('data-tier-id') === id);
+            const isTouch = e.type.includes('touch');
+            if (isTouch && (!e.touches || e.touches.length !== 1)) return;
+
+            const targetRow = Array.from(document.getElementById('tierList').children)
+                .find(row => row.getAttribute('data-tier-id') === id);
             if (!targetRow) return;
 
             hideImageTooltip();
-            const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+            const clientY = isTouch ? e.touches[0].clientY : e.clientY;
 
             tierDragState = {
-                id: id,
+                id,
                 element: targetRow,
                 startY: clientY,
+                offsetY: 0,
                 isDragging: false,
-                placeholder: null,
-                offsetY: 0
+                placeholder: null
             };
 
             document.addEventListener('mousemove', tierDragMove);
             document.addEventListener('touchmove', tierDragMove, { passive: false });
             document.addEventListener('mouseup', endTierDrag);
             document.addEventListener('touchend', endTierDrag);
+            document.addEventListener('touchcancel', endTierDrag);
         }
 
         function tierDragMove(e) {
             if (!tierDragState) return;
-            if (e.type.includes('touch') && (!e.touches || !e.touches[0])) return;
-            const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+            const isTouch = e.type.includes('touch');
+            const clientY = isTouch ? (e.touches[0] && e.touches[0].clientY) : e.clientY;
+            if (!isFiniteNumber(clientY)) return;
 
-            if (!tierDragState.isDragging) {
-                const dy = clientY - tierDragState.startY;
-                if (Math.abs(dy) > 5) {
-                    tierDragState.isDragging = true;
+            if (!tierDragState.isDragging && Math.abs(clientY - tierDragState.startY) > 5) {
+                tierDragState.isDragging = true;
+                tierDragState.placeholder = document.createElement('div');
+                tierDragState.placeholder.className = 'w-full bg-[#13151a] border-2 border-dashed border-gray-600 rounded-xl';
+                tierDragState.placeholder.style.height = `${tierDragState.element.offsetHeight}px`;
 
-                    tierDragState.placeholder = document.createElement('div');
-                    tierDragState.placeholder.className = 'w-full bg-[#13151a] border-2 border-dashed border-gray-600 rounded-xl';
-                    tierDragState.placeholder.style.height = `${tierDragState.element.offsetHeight}px`;
+                tierDragState.element.parentNode.insertBefore(tierDragState.placeholder, tierDragState.element);
+                const rect = tierDragState.placeholder.getBoundingClientRect();
 
-                    tierDragState.element.parentNode.insertBefore(tierDragState.placeholder, tierDragState.element);
-
-                    tierDragState.element.style.position = 'fixed';
-                    tierDragState.element.style.zIndex = '9000';
-                    tierDragState.element.style.width = `${tierDragState.placeholder.offsetWidth}px`;
-                    tierDragState.element.style.boxShadow = '0 20px 25px -5px rgba(0, 0, 0, 0.5)';
-                    tierDragState.element.style.opacity = '0.9';
-
-                    const rect = tierDragState.placeholder.getBoundingClientRect();
-                    tierDragState.offsetY = clientY - rect.top;
-                }
+                tierDragState.element.style.position = 'fixed';
+                tierDragState.element.style.zIndex = '9000';
+                tierDragState.element.style.width = `${rect.width}px`;
+                tierDragState.element.style.left = `${rect.left}px`;
+                tierDragState.element.style.boxShadow = '0 20px 25px -5px rgba(0, 0, 0, 0.5)';
+                tierDragState.element.style.opacity = '0.9';
+                tierDragState.offsetY = clientY - rect.top;
             }
 
             if (tierDragState.isDragging) {
                 if (e.cancelable) e.preventDefault();
-                const y = clientY - tierDragState.offsetY;
-                tierDragState.element.style.top = `${y}px`;
+                tierDragState.element.style.top = `${clientY - tierDragState.offsetY}px`;
                 tierDragState.element.style.left = `${tierDragState.placeholder.getBoundingClientRect().left}px`;
 
                 const parent = document.getElementById('tierList');
-                const siblings = Array.from(parent.children).filter(el => el !== tierDragState.element && el !== tierDragState.placeholder);
+                const siblings = Array.from(parent.children)
+                    .filter(el => el !== tierDragState.element && el !== tierDragState.placeholder);
                 const nextSibling = siblings.find(sibling => {
                     const box = sibling.getBoundingClientRect();
                     return clientY < box.top + box.height / 2;
@@ -2060,11 +2060,16 @@
 
         function endTierDrag() {
             if (!tierDragState) return;
-
             const wasDragging = tierDragState.isDragging;
-            const parent = document.getElementById('tierList');
 
-            if (wasDragging && tierDragState.placeholder && tierDragState.placeholder.parentNode === parent) {
+            document.removeEventListener('mousemove', tierDragMove);
+            document.removeEventListener('touchmove', tierDragMove);
+            document.removeEventListener('mouseup', endTierDrag);
+            document.removeEventListener('touchend', endTierDrag);
+            document.removeEventListener('touchcancel', endTierDrag);
+
+            if (wasDragging) {
+                const parent = document.getElementById('tierList');
                 parent.insertBefore(tierDragState.element, tierDragState.placeholder);
                 tierDragState.placeholder.remove();
 
@@ -2076,32 +2081,29 @@
                 tierDragState.element.style.boxShadow = '';
                 tierDragState.element.style.opacity = '';
 
-                const tierMap = new Map(state.tiers.map(t => [t.id, t]));
                 const newTiers = [];
                 Array.from(parent.children).forEach(child => {
                     const id = child.getAttribute('data-tier-id');
-                    const tier = tierMap.get(id);
+                    const tier = state.tiers.find(t => t.id === id);
                     if (tier) newTiers.push(tier);
                 });
                 state.tiers = newTiers;
+                tierDragState = null;
+                renderAll();
+            } else {
+                tierDragState = null;
             }
-
-            document.removeEventListener('mousemove', tierDragMove);
-            document.removeEventListener('touchmove', tierDragMove);
-            document.removeEventListener('mouseup', endTierDrag);
-            document.removeEventListener('touchend', endTierDrag);
-            tierDragState = null;
-
-            if (wasDragging) renderAll();
         }
 
-        // --- GÖRSEL (RESİM) SÜRÜKLE VE BIRAK + OTOMATİK KAYDIRMA ---
+        // --- GÖRSEL SÜRÜKLE VE BIRAK (MAVİ KATMAN ÇERÇEVESİ YOK) ---
+        let dragState = null;
         let longPressTimer = null;
         let dragUpdatePending = false;
         let autoScrollRaf = null;
         let lastDragClientX = 0;
         let lastDragClientY = 0;
         let hoveringMinimizedPill = false;
+        let ignoreImgMouseUntil = 0;
 
         function clearDropHighlights() {
             poolWidget.classList.remove('is-drop-target');
@@ -2113,6 +2115,7 @@
             document.removeEventListener('touchmove', dragMove);
             document.removeEventListener('mouseup', endDrag);
             document.removeEventListener('touchend', endDrag);
+            document.removeEventListener('touchcancel', endDrag);
         }
 
         function autoScrollLoop() {
@@ -2122,7 +2125,10 @@
             }
             const edge = 68;
             const targetUnderPointer = document.elementFromPoint(lastDragClientX, lastDragClientY);
-            const insidePool = targetUnderPointer && (targetUnderPointer.closest('#poolWidget') || targetUnderPointer.closest('#poolMinimizedPill'));
+            const insidePool = targetUnderPointer && (
+                targetUnderPointer.closest('#poolWidget') ||
+                targetUnderPointer.closest('#poolMinimizedPill')
+            );
 
             if (!insidePool) {
                 if (lastDragClientY < edge) {
@@ -2137,39 +2143,51 @@
         }
 
         function startDrag(e) {
-            if (e.type === 'mousedown' && e.button !== 0) return;
-            if (e.type.includes('touch') && (!e.touches || e.touches.length !== 1)) return;
+            const isTouch = e.type === 'touchstart';
+            if (isTouch) {
+                ignoreImgMouseUntil = Date.now() + 600;
+                if (!e.touches || e.touches.length !== 1) return;
+            } else {
+                if (Date.now() < ignoreImgMouseUntil) return;
+                if (e.button !== 0) return;
+            }
             if (e.target.closest('#contextMenu')) return;
 
             hideImageTooltip();
+            if (dragState) endDrag();
+
             const target = e.currentTarget;
             const id = target.getAttribute('data-img-id');
+            const imgData = state.images.find(img => img.id === id);
+            const originTierId = imgData ? imgData.tierId : 'pool';
 
-            const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
-            const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+            const clientX = isTouch ? e.touches[0].clientX : e.clientX;
+            const clientY = isTouch ? e.touches[0].clientY : e.clientY;
             lastDragClientX = clientX;
             lastDragClientY = clientY;
 
-            if (longPressTimer) clearTimeout(longPressTimer);
-            if (e.type === 'touchstart') {
-                const pressCoords = { x: clientX, y: clientY };
+            if (isTouch) {
+                const pressX = clientX;
+                const pressY = clientY;
+                clearTimeout(longPressTimer);
                 longPressTimer = setTimeout(() => {
-                    dragState = null;
+                    longPressTimer = null;
                     cleanupDragListeners();
-                    showContextMenu(null, id, true, pressCoords);
+                    dragState = null;
+                    showImageContextMenu(pressX, pressY, id);
                 }, 500);
             }
 
             dragState = {
-                id: id,
+                id,
+                originTierId,
                 element: target,
-                originTierId: target.closest('[data-tier-id]')?.getAttribute('data-tier-id') || 'pool',
                 startX: clientX,
                 startY: clientY,
-                isDragging: false,
-                clone: null,
                 offsetX: 0,
                 offsetY: 0,
+                isDragging: false,
+                clone: null,
                 lastDomUpdate: 0
             };
 
@@ -2177,22 +2195,23 @@
             document.addEventListener('touchmove', dragMove, { passive: false });
             document.addEventListener('mouseup', endDrag);
             document.addEventListener('touchend', endDrag);
+            document.addEventListener('touchcancel', endDrag);
         }
 
         function dragMove(e) {
             if (!dragState) return;
-            if (e.type.includes('touch') && (!e.touches || !e.touches[0])) return;
+            const isTouch = e.type.includes('touch');
+            const clientX = isTouch ? (e.touches[0] && e.touches[0].clientX) : e.clientX;
+            const clientY = isTouch ? (e.touches[0] && e.touches[0].clientY) : e.clientY;
+            if (!isFiniteNumber(clientX) || !isFiniteNumber(clientY)) return;
 
-            const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
-            const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
             lastDragClientX = clientX;
             lastDragClientY = clientY;
 
             if (!dragState.isDragging) {
                 const dx = clientX - dragState.startX;
                 const dy = clientY - dragState.startY;
-
-                if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+                if (Math.hypot(dx, dy) > 4) {
                     dragState.isDragging = true;
                     document.body.classList.add('is-dragging-image');
                     if (longPressTimer) {
@@ -2202,7 +2221,6 @@
 
                     const rect = dragState.element.getBoundingClientRect();
                     const clone = dragState.element.cloneNode(true);
-
                     clone.style.position = 'fixed';
                     clone.style.left = '0px';
                     clone.style.top = '0px';
@@ -2212,7 +2230,7 @@
                     clone.style.zIndex = '9999';
                     clone.style.margin = '0';
                     clone.style.opacity = '0.95';
-                    clone.style.boxShadow = '0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.3)';
+                    clone.style.boxShadow = '0 20px 25px -5px rgba(0, 0, 0, 0.55), 0 0 0 2px rgba(129, 140, 248, 0.75)';
                     clone.style.transition = 'none';
                     clone.style.transform = `translate3d(${rect.left}px, ${rect.top}px, 0) scale(1.1)`;
 
@@ -2221,10 +2239,10 @@
                     dragState.offsetX = clientX - rect.left;
                     dragState.offsetY = clientY - rect.top;
 
-                    dragState.element.style.opacity = '0.4';
-                    dragState.element.style.transform = 'scale(0.95)';
-                    dragState.element.style.border = '2px dashed #60a5fa';
-                    dragState.element.style.borderRadius = '0.5rem';
+                    dragState.element.style.opacity = '0.35';
+                    dragState.element.style.transform = 'scale(0.94)';
+                    dragState.element.style.border = '2px dashed #818cf8';
+                    dragState.element.style.borderRadius = '0.55rem';
                     dragState.element.style.transition = 'none';
                     dragState.element.style.pointerEvents = 'none';
 
@@ -2264,7 +2282,7 @@
 
             if (!targetEl) return;
 
-            // Küçültülmüş kapsül üzerine bırakma desteği
+            // Küçültülmüş kapsül üzerine bırakma (hem sabit hem yüzer mod)
             if (targetEl.closest('#poolMinimizedPill')) {
                 hoveringMinimizedPill = true;
                 poolMinimizedPill.classList.add('is-drop-target');
@@ -2279,58 +2297,58 @@
             }
             if (!dropZone) return;
 
-            let dropContent = dropZone.classList.contains('drop-zone-content') ? dropZone : dropZone.querySelector('.drop-zone-content');
+            let dropContent = dropZone.classList.contains('drop-zone-content')
+                ? dropZone
+                : dropZone.querySelector('.drop-zone-content');
             if (!dropContent && dropZone.id === 'imagePool') dropContent = dropZone;
+            if (!dropContent) return;
 
-            if (dropContent) {
-                if (dropContent.id === 'imagePool') {
-                    poolWidget.classList.add('is-drop-target');
+            if (dropContent.id === 'imagePool') {
+                poolWidget.classList.add('is-drop-target');
+            }
+
+            const hoveredWrapper = targetEl.closest('.draggable-wrapper');
+            if (
+                hoveredWrapper &&
+                hoveredWrapper !== dragState.element &&
+                !hoveredWrapper.classList.contains('is-search-hidden') &&
+                hoveredWrapper.parentNode === dropContent
+            ) {
+                const box = hoveredWrapper.getBoundingClientRect();
+                const insertBefore = clientX < box.left + box.width / 2;
+                const targetNextSibling = insertBefore ? hoveredWrapper : hoveredWrapper.nextElementSibling;
+                if (dragState.element.nextElementSibling !== targetNextSibling || dragState.element.parentNode !== dropContent) {
+                    dropContent.insertBefore(dragState.element, targetNextSibling);
                 }
+            } else if (!hoveredWrapper) {
+                const visibleItems = Array.from(dropContent.children).filter(
+                    el => el !== dragState.element &&
+                        el.classList.contains('draggable-wrapper') &&
+                        !el.classList.contains('is-search-hidden')
+                );
+                const lastVisible = visibleItems[visibleItems.length - 1];
 
-                const hoveredWrapper = targetEl.closest('.draggable-wrapper');
-
-                if (
-                    hoveredWrapper &&
-                    hoveredWrapper !== dragState.element &&
-                    !hoveredWrapper.classList.contains('is-filtered-out') &&
-                    hoveredWrapper.parentNode === dropContent
-                ) {
-                    const box = hoveredWrapper.getBoundingClientRect();
-                    const insertBefore = clientX < box.left + box.width / 2;
-                    const targetNextSibling = insertBefore ? hoveredWrapper : hoveredWrapper.nextElementSibling;
-
-                    if (dragState.element.nextElementSibling !== targetNextSibling || dragState.element.parentNode !== dropContent) {
-                        dropContent.insertBefore(dragState.element, targetNextSibling);
+                if (!lastVisible) {
+                    if (dragState.element.parentNode !== dropContent) {
+                        dropContent.appendChild(dragState.element);
                     }
-                } else if (!hoveredWrapper) {
-                    let actualLastChild = dropContent.lastElementChild;
-                    while (
-                        actualLastChild &&
-                        (actualLastChild === dragState.element || actualLastChild.classList.contains('is-filtered-out'))
-                    ) {
-                        actualLastChild = actualLastChild.previousElementSibling;
-                    }
+                } else {
+                    const lastBox = lastVisible.getBoundingClientRect();
+                    const isStrip = dropContent.id === 'imagePool' && poolState.layout === 'strip';
+                    const shouldAppend = isStrip
+                        ? (clientX > lastBox.right)
+                        : (clientY > lastBox.bottom || (clientY >= lastBox.top && clientX > lastBox.right));
 
-                    if (!actualLastChild) {
-                        if (dragState.element.parentNode !== dropContent) dropContent.appendChild(dragState.element);
-                    } else {
-                        const lastBox = actualLastChild.getBoundingClientRect();
-                        const isStrip = dropContent.id === 'imagePool' && poolState.layout === 'strip';
-                        const shouldAppend = isStrip
-                            ? (clientX > lastBox.right)
-                            : (clientY > lastBox.bottom || (clientY >= lastBox.top && clientX > lastBox.right));
-
-                        if (shouldAppend) {
-                            if (dragState.element.parentNode !== dropContent || dragState.element.nextElementSibling !== null) {
-                                dropContent.appendChild(dragState.element);
-                            }
+                    if (shouldAppend) {
+                        if (dragState.element.parentNode !== dropContent || dragState.element.nextElementSibling !== null) {
+                            dropContent.appendChild(dragState.element);
                         }
                     }
                 }
             }
         }
 
-        function endDrag(e) {
+        function endDrag() {
             if (longPressTimer) {
                 clearTimeout(longPressTimer);
                 longPressTimer = null;
@@ -2341,34 +2359,35 @@
             }
             document.body.classList.remove('is-dragging-image');
             clearDropHighlights();
+            cleanupDragListeners();
 
-            if (!dragState) {
-                cleanupDragListeners();
-                return;
-            }
+            if (!dragState) return;
 
-            const didDrag = dragState.isDragging;
-            let movedToPoolWhileFiltered = false;
+            const currentDrag = dragState;
+            dragState = null;
+
+            const didDrag = currentDrag.isDragging;
+            const droppedOnPill = hoveringMinimizedPill;
+            hoveringMinimizedPill = false;
 
             if (didDrag) {
-                const draggedId = dragState.id;
-                const originTierId = dragState.originTierId;
-                const droppedOnPill = hoveringMinimizedPill;
-                hoveringMinimizedPill = false;
-
+                const imageById = new Map(state.images.map(img => [img.id, img]));
                 const newImages = [];
-                const imgById = new Map(state.images.map(img => [img.id, img]));
+                const seenIds = new Set();
 
-                Array.from(document.getElementById('tierList').children).forEach(tierRow => {
-                    const tierId = tierRow.getAttribute('data-tier-id');
-                    const tierDiv = tierRow.querySelector('.drop-zone-content');
+                // DOM üzerindeki sırayı state'e aktar (arama ile gizlenen görseller de DOM'da olduğundan korunur)
+                state.tiers.forEach(tier => {
+                    const row = Array.from(document.getElementById('tierList').children)
+                        .find(r => r.getAttribute('data-tier-id') === tier.id);
+                    const tierDiv = row ? row.querySelector('.drop-zone-content') : null;
                     if (tierDiv) {
                         tierDiv.querySelectorAll('.draggable-wrapper').forEach(el => {
                             const id = el.getAttribute('data-img-id');
-                            const imgData = imgById.get(id);
-                            if (imgData) {
-                                imgData.tierId = tierId;
+                            const imgData = imageById.get(id);
+                            if (imgData && !seenIds.has(id)) {
+                                imgData.tierId = tier.id;
                                 newImages.push(imgData);
+                                seenIds.add(id);
                             }
                         });
                     }
@@ -2378,68 +2397,74 @@
                 if (poolDiv) {
                     poolDiv.querySelectorAll('.draggable-wrapper').forEach(el => {
                         const id = el.getAttribute('data-img-id');
-                        const imgData = imgById.get(id);
-                        if (imgData) {
+                        const imgData = imageById.get(id);
+                        if (imgData && !seenIds.has(id)) {
                             imgData.tierId = 'pool';
                             newImages.push(imgData);
+                            seenIds.add(id);
                         }
                     });
                 }
 
+                // Ek güvenlik: olası eksik kalan görselleri sona koruyarak ekle
+                state.images.forEach(imgData => {
+                    if (!seenIds.has(imgData.id)) {
+                        newImages.push(imgData);
+                    }
+                });
+
                 state.images = newImages;
+                const movedImg = imageById.get(currentDrag.id);
 
-                const movedImg = imgById.get(draggedId);
-                const normalizedQuery = poolSearchQuery.trim().toLocaleLowerCase('tr-TR');
-
-                if (droppedOnPill) {
-                    if (movedImg) {
-                        movedImg.tierId = 'pool';
-                        const pillRect = poolMinimizedPill.getBoundingClientRect();
-                        spawnParticles(pillRect.left + pillRect.width / 2, pillRect.top + pillRect.height / 2);
-                        poolMinimizedPill.classList.remove('pop-anim');
-                        void poolMinimizedPill.offsetWidth;
-                        poolMinimizedPill.classList.add('pop-anim');
-                        showToast("Görsel geri gönderildi!");
-                    }
+                if (droppedOnPill && movedImg) {
+                    movedImg.tierId = 'pool';
+                    const pillRect = poolMinimizedPill.getBoundingClientRect();
+                    spawnParticles(pillRect.left + pillRect.width / 2, pillRect.top + pillRect.height / 2);
+                    poolMinimizedPill.classList.remove('pop-anim');
+                    void poolMinimizedPill.offsetWidth;
+                    poolMinimizedPill.classList.add('pop-anim');
+                    showToast("Görsel geri gönderildi!");
                 } else {
-                    const finalRect = dragState.element.getBoundingClientRect();
-                    const centerX = finalRect.left + (finalRect.width / 2);
-                    const centerY = finalRect.top + (finalRect.height / 2);
-                    spawnParticles(centerX, centerY);
-
-                    if (movedImg && originTierId !== 'pool' && movedImg.tierId === 'pool' && normalizedQuery) {
-                        const matches = (movedImg.name || '').toLocaleLowerCase('tr-TR').includes(normalizedQuery);
-                        if (!matches) movedToPoolWhileFiltered = true;
+                    const finalRect = currentDrag.element.getBoundingClientRect();
+                    spawnParticles(finalRect.left + finalRect.width / 2, finalRect.top + finalRect.height / 2);
+                    if (
+                        movedImg &&
+                        movedImg.tierId === 'pool' &&
+                        currentDrag.originTierId !== 'pool' &&
+                        normalizeTr(poolSearchQuery) &&
+                        !normalizeTr(movedImg.name).includes(normalizeTr(poolSearchQuery))
+                    ) {
+                        showToast("Görsel geri gönderildi (arama filtresi nedeniyle gizli).");
                     }
                 }
             }
 
-            if (dragState.clone) dragState.clone.remove();
-            if (dragState.element) {
-                dragState.element.style.opacity = '1';
-                dragState.element.style.transform = '';
-                dragState.element.style.border = '';
-                dragState.element.style.borderRadius = '';
-                dragState.element.style.transition = '';
-                dragState.element.style.pointerEvents = '';
+            if (currentDrag.clone) currentDrag.clone.remove();
+            if (currentDrag.element) {
+                currentDrag.element.style.opacity = '';
+                currentDrag.element.style.transform = '';
+                currentDrag.element.style.border = '';
+                currentDrag.element.style.transition = '';
+                currentDrag.element.style.pointerEvents = '';
             }
 
-            cleanupDragListeners();
-            dragState = null;
-
-            if (didDrag && (!e || (e.type !== 'mousedown' && e.type !== 'touchstart'))) {
+            if (didDrag) {
                 renderAll();
-                if (movedToPoolWhileFiltered) {
-                    showToast("Görsel havuza eklendi (arama filtresi nedeniyle gizli).");
-                }
             }
         }
 
-        function spawnParticles(x, y) {
-            const colors = ['#ffffff', '#fbbf24', '#60a5fa', '#34d399', '#f87171'];
-            const particleCount = 15;
+        // Pencere odağını kaybederse yarım kalan sürüklemeyi temizle
+        window.addEventListener('blur', () => {
+            if (dragState) endDrag();
+            if (tierDragState) endTierDrag();
+            if (poolWinDrag) endPoolWindowDrag();
+            if (poolResizeState) endPoolResize();
+            if (pillDrag) endPillDrag({ type: 'touchcancel' });
+        });
 
-            for (let i = 0; i < particleCount; i++) {
+        function spawnParticles(x, y) {
+            const colors = ['#ffffff', '#fbbf24', '#818cf8', '#34d399', '#f87171'];
+            for (let i = 0; i < 14; i++) {
                 const particle = document.createElement('div');
                 particle.className = 'fixed w-2 h-2 rounded-full pointer-events-none z-[10000]';
                 particle.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
@@ -2456,22 +2481,22 @@
                     { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
                     { transform: `translate(calc(-50% + ${tx}px), calc(-50% + ${ty}px)) scale(0)`, opacity: 0 }
                 ], {
-                    duration: 400 + Math.random() * 300,
+                    duration: 400 + Math.random() * 280,
                     easing: 'cubic-bezier(0.25, 1, 0.5, 1)'
                 }).onfinish = () => particle.remove();
             }
         }
 
-        // --- DOSYA SÜRÜKLE BIRAK YÜKLEMESİ (GİZLİ OVERLAY) ---
+        // --- DIŞARIDAN DOSYA SÜRÜKLEYİP YÜKLEME ---
         const dragOverlay = document.getElementById('dragDropOverlay');
         let overlayCounter = 0;
 
-        function hasDraggedFiles(e) {
+        function hasExternalFiles(e) {
             return Boolean(e.dataTransfer && e.dataTransfer.types && Array.from(e.dataTransfer.types).includes('Files'));
         }
 
         window.addEventListener('dragenter', (e) => {
-            if (!hasDraggedFiles(e)) return;
+            if (!hasExternalFiles(e)) return;
             e.preventDefault();
             overlayCounter++;
             setModalVisibility(dragOverlay, true);
@@ -2479,7 +2504,7 @@
         });
 
         window.addEventListener('dragleave', (e) => {
-            if (!hasDraggedFiles(e)) return;
+            if (!hasExternalFiles(e)) return;
             e.preventDefault();
             overlayCounter = Math.max(0, overlayCounter - 1);
             if (overlayCounter === 0) {
@@ -2491,12 +2516,12 @@
         });
 
         window.addEventListener('dragover', (e) => {
-            if (!hasDraggedFiles(e)) return;
+            if (!hasExternalFiles(e)) return;
             e.preventDefault();
         });
 
         window.addEventListener('drop', (e) => {
-            if (!hasDraggedFiles(e)) return;
+            if (!hasExternalFiles(e)) return;
             e.preventDefault();
             overlayCounter = 0;
             dragOverlay.classList.add('opacity-0');
@@ -2507,14 +2532,18 @@
             }
         });
 
-        // Görsellerin boyutunu optimize eden sıkıştırma fonksiyonu
+        // Görsel sıkıştırma (hızlı ve hafif dosya boyutu için)
         function compressImage(base64Str, maxWidth = 300, maxHeight = 300) {
             return new Promise((resolve) => {
                 const img = new Image();
                 img.onload = () => {
                     try {
-                        let w = img.naturalWidth || img.width || maxWidth;
-                        let h = img.naturalHeight || img.height || maxHeight;
+                        let w = img.naturalWidth || img.width;
+                        let h = img.naturalHeight || img.height;
+                        if (w <= 0 || h <= 0) {
+                            resolve(base64Str);
+                            return;
+                        }
                         if (w > maxWidth || h > maxHeight) {
                             const ratio = Math.min(maxWidth / w, maxHeight / h);
                             w = Math.max(1, Math.round(w * ratio));
@@ -2524,12 +2553,9 @@
                         canvas.width = w;
                         canvas.height = h;
                         const ctx = canvas.getContext('2d');
-                        if (!ctx) {
-                            resolve(base64Str);
-                            return;
-                        }
                         ctx.drawImage(img, 0, 0, w, h);
-                        resolve(canvas.toDataURL('image/webp', 0.65));
+                        const webp = canvas.toDataURL('image/webp', 0.65);
+                        resolve(webp && webp.startsWith('data:image/') ? webp : base64Str);
                     } catch {
                         resolve(base64Str);
                     }
@@ -2539,32 +2565,30 @@
             });
         }
 
-        // --- DOSYA İŞLEME FONKSİYONU ---
         async function processFiles(files) {
-            const imageFiles = files.filter(file => file && file.type && file.type.startsWith('image/'));
+            const imageFiles = files.filter(f => f && f.type && f.type.startsWith('image/'));
             if (imageFiles.length === 0) {
-                showToast("Lütfen geçerli bir görsel dosyası seçin.", true);
+                showToast("Lütfen geçerli görsel dosyaları seçin.", true);
                 return;
             }
 
-            showToast(`${imageFiles.length} görsel ekleniyor...`);
-
-            const results = await Promise.allSettled(imageFiles.map(file => new Promise((resolve, reject) => {
+            showToast(`${imageFiles.length} görsel yükleniyor...`);
+            const results = await Promise.allSettled(imageFiles.map((file) => new Promise((resolve, reject) => {
                 const reader = new FileReader();
                 reader.onload = async (event) => {
                     try {
-                        const compressedBase64 = await compressImage(event.target.result);
+                        const compressed = await compressImage(event.target.result);
                         resolve({
-                            id: 'img_' + Date.now() + Math.random().toString(36).substr(2, 9),
-                            src: compressedBase64,
+                            id: 'img_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10),
+                            src: compressed,
                             tierId: 'pool',
-                            name: file.name.replace(/\.[^/.]+$/, "")
+                            name: file.name.replace(/\.[^/.]+$/, '')
                         });
                     } catch (err) {
                         reject(err);
                     }
                 };
-                reader.onerror = () => reject(new Error("Dosya okunamadı"));
+                reader.onerror = () => reject(reader.error);
                 reader.readAsDataURL(file);
             })));
 
@@ -2578,16 +2602,12 @@
 
             if (addedCount > 0) {
                 renderAll();
-                if (poolState.floating && poolState.minimized) {
+                if (poolState.minimized) {
                     poolMinimizedPill.classList.remove('pop-anim');
                     void poolMinimizedPill.offsetWidth;
                     poolMinimizedPill.classList.add('pop-anim');
                 }
-                showToast(
-                    addedCount === imageFiles.length
-                        ? `${addedCount} görsel eklendi!`
-                        : `${addedCount}/${imageFiles.length} görsel eklendi.`
-                );
+                showToast(`${addedCount} görsel eklendi!`);
             } else {
                 showToast("Görseller eklenirken bir hata oluştu.", true);
             }
@@ -2595,37 +2615,45 @@
 
         const imageInput = document.getElementById('imageInput');
         if (imageInput) {
-            imageInput.addEventListener('change', function(e) {
-                processFiles(Array.from(e.target.files));
+            imageInput.addEventListener('change', function (e) {
+                if (e.target.files && e.target.files.length > 0) {
+                    processFiles(Array.from(e.target.files));
+                }
                 this.value = '';
             });
         }
 
-        // --- SAĞ TIK / UZUN BASMA MENÜSÜ ---
+        // --- SAĞ TIK MENÜLERİ (GÖRSEL & İNDİR BUTONU) ---
         let selectedMenuImageId = null;
 
-        function showContextMenu(e, id, isTouch = false, explicitCoords = null) {
-            hideImageTooltip();
+        function showImageContextMenu(rawX, rawY, id) {
+            hideContextMenu();
             selectedMenuImageId = id;
             const menu = document.getElementById('contextMenu');
-            menu.style.display = 'flex';
+            menu.classList.add('is-open');
 
-            let x = explicitCoords
-                ? explicitCoords.x
-                : (isTouch && e && e.touches && e.touches[0] ? e.touches[0].clientX : (e ? e.clientX : 20));
-            let y = explicitCoords
-                ? explicitCoords.y
-                : (isTouch && e && e.touches && e.touches[0] ? e.touches[0].clientY : (e ? e.clientY : 20));
-
-            x = Math.max(10, Math.min(x, window.innerWidth - menu.offsetWidth - 10));
-            y = Math.max(10, Math.min(y, window.innerHeight - menu.offsetHeight - 10));
-
+            const x = Math.max(10, Math.min(rawX, window.innerWidth - menu.offsetWidth - 10));
+            const y = Math.max(10, Math.min(rawY, window.innerHeight - menu.offsetHeight - 10));
             menu.style.left = `${x}px`;
             menu.style.top = `${y}px`;
         }
 
-        function hideContextMenu() {
-            document.getElementById('contextMenu').style.display = 'none';
+        function showExportContextMenu(e) {
+            e.preventDefault();
+            hideImageTooltip();
+            hideContextMenu();
+            const menu = document.getElementById('exportContextMenu');
+            menu.classList.add('is-open');
+
+            const x = Math.max(10, Math.min(e.clientX, window.innerWidth - menu.offsetWidth - 10));
+            const y = Math.max(10, Math.min(e.clientY, window.innerHeight - menu.offsetHeight - 10));
+            menu.style.left = `${x}px`;
+            menu.style.top = `${y}px`;
+        }
+
+        const exportPngBtn = document.getElementById('exportPngBtn');
+        if (exportPngBtn) {
+            exportPngBtn.addEventListener('contextmenu', showExportContextMenu);
         }
 
         function deleteImageFromMenu() {
@@ -2642,19 +2670,18 @@
             const imgData = state.images.find(img => img.id === selectedMenuImageId);
             if (imgData) {
                 document.getElementById('viewerImage').src = imgData.src;
-                document.getElementById('viewerTitle').innerText = imgData.name || 'İsimsiz';
+                document.getElementById('viewerTitle').textContent = imgData.name || 'İsimsiz';
 
                 const modal = document.getElementById('imageViewerModal');
                 setModalVisibility(modal, true);
-                requestAnimationFrame(() => {
-                    modal.classList.remove('opacity-0');
-                });
+                requestAnimationFrame(() => modal.classList.remove('opacity-0'));
             }
             hideContextMenu();
         }
 
         function closeImageViewer() {
             const modal = document.getElementById('imageViewerModal');
+            if (modal.classList.contains('hidden')) return;
             modal.classList.add('opacity-0');
             setTimeout(() => setModalVisibility(modal, false), 200);
         }
@@ -2667,7 +2694,6 @@
 
                 const modal = document.getElementById('renameModal');
                 const modalContent = document.getElementById('renameModalContent');
-
                 setModalVisibility(modal, true);
                 requestAnimationFrame(() => {
                     modal.classList.remove('opacity-0');
@@ -2679,20 +2705,10 @@
             hideContextMenu();
         }
 
-        const renameInputEl = document.getElementById('renameInput');
-        if (renameInputEl) {
-            renameInputEl.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') {
-                    e.preventDefault();
-                    saveRename();
-                }
-            });
-        }
-
         function closeRenameModal() {
             const modal = document.getElementById('renameModal');
+            if (modal.classList.contains('hidden')) return;
             const modalContent = document.getElementById('renameModalContent');
-
             modal.classList.add('opacity-0');
             modalContent.classList.add('scale-95');
             setTimeout(() => setModalVisibility(modal, false), 200);
@@ -2701,7 +2717,6 @@
         function saveRename() {
             const newName = document.getElementById('renameInput').value.trim();
             const imgData = state.images.find(img => img.id === selectedMenuImageId);
-
             if (imgData) {
                 imgData.name = newName;
                 renderAll();
@@ -2710,15 +2725,67 @@
             closeRenameModal();
         }
 
-        // --- AYARLAR MODALI İŞLEMLERİ (GÜVENLİ DOM OLUŞTURMA) ---
+        document.getElementById('renameInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                saveRename();
+            }
+        });
+
+        // --- FARKLI KAYDET MODALI (PNG) ---
+        function openSaveAsModal() {
+            hideContextMenu();
+            const input = document.getElementById('saveAsInput');
+            input.value = mainTitleEl.innerText.trim() || 'katman-listesi';
+
+            const modal = document.getElementById('saveAsModal');
+            const modalContent = document.getElementById('saveAsModalContent');
+            setModalVisibility(modal, true);
+            requestAnimationFrame(() => {
+                modal.classList.remove('opacity-0');
+                modalContent.classList.remove('scale-95');
+                input.focus();
+                input.select();
+            });
+        }
+
+        function closeSaveAsModal() {
+            const modal = document.getElementById('saveAsModal');
+            if (modal.classList.contains('hidden')) return;
+            const modalContent = document.getElementById('saveAsModalContent');
+            modal.classList.add('opacity-0');
+            modalContent.classList.add('scale-95');
+            setTimeout(() => setModalVisibility(modal, false), 200);
+        }
+
+        function confirmSaveAs() {
+            const input = document.getElementById('saveAsInput');
+            const customName = input.value.trim().replace(/\.png$/i, '');
+            if (!customName) {
+                showToast("Lütfen bir dosya adı girin.", true);
+                input.focus();
+                return;
+            }
+            closeSaveAsModal();
+            exportPNG(customName);
+        }
+
+        document.getElementById('saveAsInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                confirmSaveAs();
+            }
+        });
+
+        // --- KATMAN AYARLARI MODALI ---
         function openModal() {
+            hideImageTooltip();
             const modal = document.getElementById('settingsModal');
             const modalContent = document.getElementById('modalContent');
             const listEl = document.getElementById('modalTierList');
-
             listEl.innerHTML = '';
 
-            state.tiers.forEach((tier) => {
+            state.tiers.forEach(tier => {
                 listEl.appendChild(createTierEditRow(tier));
             });
 
@@ -2731,20 +2798,18 @@
 
         function closeModal() {
             const modal = document.getElementById('settingsModal');
+            if (modal.classList.contains('hidden')) return;
             const modalContent = document.getElementById('modalContent');
-
             modal.classList.add('opacity-0');
             modalContent.classList.add('scale-95');
             setTimeout(() => setModalVisibility(modal, false), 200);
         }
 
         function createTierEditRow(tier) {
-            const mediumColors = ['#ff6b81', '#ff9f43', '#feca57', '#1dd1a1', '#48dbfb', '#5f27cd', '#ff9ff3', '#c8d6e5'];
-            const div = document.createElement('div');
-            div.className = 'flex items-center gap-3 mb-3 bg-[#13151a] p-2 rounded-xl border border-gray-800 tier-edit-row';
-            div.setAttribute('data-id', tier.id || ('new_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)));
+            const row = document.createElement('div');
+            row.className = 'flex items-center gap-3 mb-3 bg-[#13151a] p-2 rounded-xl border border-gray-800 tier-edit-row';
+            row.setAttribute('data-id', tier.id || ('t_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)));
 
-            // Yukarı / Aşağı taşıma butonları
             const moveCol = document.createElement('div');
             moveCol.className = 'flex flex-col gap-1 items-center justify-center pr-3 border-r border-gray-700';
 
@@ -2753,66 +2818,63 @@
             upBtn.className = 'text-gray-500 hover:text-white p-1 hover:bg-gray-700 rounded transition-colors';
             upBtn.title = 'Yukarı Taşı';
             upBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>';
-            upBtn.addEventListener('click', () => moveTierUp(upBtn));
+            upBtn.addEventListener('click', () => {
+                if (row.previousElementSibling) row.parentNode.insertBefore(row, row.previousElementSibling);
+            });
 
             const downBtn = document.createElement('button');
             downBtn.type = 'button';
             downBtn.className = 'text-gray-500 hover:text-white p-1 hover:bg-gray-700 rounded transition-colors';
             downBtn.title = 'Aşağı Taşı';
             downBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
-            downBtn.addEventListener('click', () => moveTierDown(downBtn));
+            downBtn.addEventListener('click', () => {
+                if (row.nextElementSibling) row.parentNode.insertBefore(row.nextElementSibling, row);
+            });
 
             moveCol.appendChild(upBtn);
             moveCol.appendChild(downBtn);
 
-            // İçerik alanı
             const bodyCol = document.createElement('div');
-            bodyCol.className = 'flex-1 flex flex-col gap-3 pl-2 py-1';
+            bodyCol.className = 'flex-1 flex flex-col gap-3 pl-2 py-1 min-w-0';
 
-            const topRow = document.createElement('div');
-            topRow.className = 'flex items-center gap-3';
-
-            const colorWrap = document.createElement('div');
-            colorWrap.className = 'flex flex-col gap-1 items-center';
-            colorWrap.title = 'Tüm Renk Paletini Aç';
+            const topLine = document.createElement('div');
+            topLine.className = 'flex items-center gap-3 min-w-0';
 
             const colorBox = document.createElement('div');
             colorBox.className = 'relative w-10 h-10 flex-shrink-0 cursor-pointer overflow-hidden rounded border border-gray-600 shadow-inner hover:border-gray-400 transition-colors';
+            colorBox.title = 'Tüm Renk Paletini Aç';
 
             const colorInput = document.createElement('input');
             colorInput.type = 'color';
             colorInput.className = 'absolute -top-2 -left-2 w-14 h-14 cursor-pointer color-input';
-            colorInput.value = tier.color || '#6366f1';
+            colorInput.value = tier.color;
             colorBox.appendChild(colorInput);
-            colorWrap.appendChild(colorBox);
 
             const nameInput = document.createElement('input');
             nameInput.type = 'text';
             nameInput.className = 'flex-1 min-w-0 bg-transparent border-none text-white font-medium text-lg focus:outline-none focus:ring-0 name-input px-2 placeholder-gray-600';
-            nameInput.value = tier.name || '';
             nameInput.placeholder = 'Katman Adı';
+            nameInput.value = tier.name;
 
             const delBtn = document.createElement('button');
             delBtn.type = 'button';
             delBtn.className = 'p-2 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg transition-colors flex-shrink-0';
             delBtn.title = 'Sil';
             delBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>';
-            delBtn.addEventListener('click', () => div.remove());
+            delBtn.addEventListener('click', () => row.remove());
 
-            topRow.appendChild(colorWrap);
-            topRow.appendChild(nameInput);
-            topRow.appendChild(delBtn);
+            topLine.appendChild(colorBox);
+            topLine.appendChild(nameInput);
+            topLine.appendChild(delBtn);
 
-            // Hazır renkler
             const swatchRow = document.createElement('div');
             swatchRow.className = 'flex flex-wrap gap-2 items-center px-1 mt-1';
-
             const swatchLabel = document.createElement('span');
             swatchLabel.className = 'text-[11px] text-gray-500 font-medium uppercase tracking-wider mr-1';
             swatchLabel.textContent = 'Hazır Renkler:';
             swatchRow.appendChild(swatchLabel);
 
-            mediumColors.forEach(c => {
+            PRESET_COLORS.forEach(c => {
                 const sw = document.createElement('button');
                 sw.type = 'button';
                 sw.className = 'w-6 h-6 rounded-full hover:scale-125 transition-transform shadow-md border border-gray-700';
@@ -2824,39 +2886,16 @@
                 swatchRow.appendChild(sw);
             });
 
-            bodyCol.appendChild(topRow);
+            bodyCol.appendChild(topLine);
             bodyCol.appendChild(swatchRow);
-
-            div.appendChild(moveCol);
-            div.appendChild(bodyCol);
-            return div;
-        }
-
-        function setSwatchColor(btn, color) {
-            const row = btn.closest('.tier-edit-row');
-            const colorInput = row.querySelector('.color-input');
-            colorInput.value = color;
-        }
-
-        function moveTierUp(btn) {
-            const row = btn.closest('.tier-edit-row');
-            if (row && row.previousElementSibling) {
-                row.parentNode.insertBefore(row, row.previousElementSibling);
-            }
-        }
-
-        function moveTierDown(btn) {
-            const row = btn.closest('.tier-edit-row');
-            if (row && row.nextElementSibling) {
-                row.parentNode.insertBefore(row.nextElementSibling, row);
-            }
+            row.appendChild(moveCol);
+            row.appendChild(bodyCol);
+            return row;
         }
 
         function addTierRow() {
             const listEl = document.getElementById('modalTierList');
-            const mediumColors = ['#ff6b81', '#ff9f43', '#feca57', '#1dd1a1', '#48dbfb', '#5f27cd', '#ff9ff3', '#c8d6e5'];
-            const randomColor = mediumColors[Math.floor(Math.random() * mediumColors.length)];
-
+            const randomColor = PRESET_COLORS[Math.floor(Math.random() * PRESET_COLORS.length)];
             listEl.appendChild(createTierEditRow({ name: 'Yeni', color: randomColor }));
             listEl.scrollTop = listEl.scrollHeight;
         }
@@ -2864,12 +2903,10 @@
         function saveSettings() {
             const rows = document.querySelectorAll('.tier-edit-row');
             const newTiers = [];
-
             rows.forEach(row => {
                 const id = row.getAttribute('data-id');
                 const color = row.querySelector('.color-input').value;
                 const name = row.querySelector('.name-input').value.trim() || 'İsimsiz';
-
                 newTiers.push({ id, name, color });
             });
 
@@ -2885,7 +2922,8 @@
         }
 
         // --- PNG OLARAK İNDİRME ---
-        async function exportPNG() {
+        async function exportPNG(customFilename = null) {
+            hideContextMenu();
             hideImageTooltip();
             if (document.activeElement) {
                 document.activeElement.blur();
@@ -2903,8 +2941,8 @@
 
             container.style.border = 'none';
             const rect = container.getBoundingClientRect();
-            container.style.width = rect.width + 'px';
-            container.style.maxWidth = rect.width + 'px';
+            container.style.width = `${rect.width}px`;
+            container.style.maxWidth = `${rect.width}px`;
 
             try {
                 showToast("Görsel hazırlanıyor, lütfen bekleyin...");
@@ -2925,10 +2963,16 @@
                     });
                 }
 
+                const rawBaseName = (typeof customFilename === 'string' && customFilename.trim())
+                    ? customFilename.trim().replace(/\.png$/i, '')
+                    : mainTitleEl.innerText;
+
                 const link = document.createElement('a');
-                link.download = sanitizeFilename(document.getElementById('main-title').innerText) + '.png';
+                link.download = sanitizeFilename(rawBaseName) + '.png';
                 link.href = dataUrl;
+                document.body.appendChild(link);
                 link.click();
+                link.remove();
                 showToast("Fotoğraf başarıyla indirildi!");
             } catch (err) {
                 console.error("PNG dışa aktarma hatası:", err);
@@ -2940,7 +2984,7 @@
             }
         }
 
-        // --- YAZI RESMİ OLUŞTURMA (1:1) MANTIĞI ---
+        // --- 1:1 YAZI RESMİ OLUŞTURMA ---
         const customTextInput = document.getElementById('customTextInput');
         const customTextSize = document.getElementById('customTextSize');
         const customTextBg = document.getElementById('customTextBg');
@@ -2949,7 +2993,7 @@
 
         if (customTextInput && customTextSize && customTextBg && textPreviewSpan && textPreviewBox) {
             customTextInput.addEventListener('input', (e) => {
-                textPreviewSpan.innerText = e.target.value || 'Yazı';
+                textPreviewSpan.textContent = e.target.value || 'Yazı';
             });
             customTextInput.addEventListener('keydown', (e) => {
                 if (e.key === 'Enter') {
@@ -2966,77 +3010,75 @@
         }
 
         function openTextModal() {
+            hideImageTooltip();
+            customTextInput.value = '';
+            textPreviewSpan.textContent = 'Yazı';
+            textPreviewSpan.style.fontSize = '32px';
+            customTextSize.value = '32';
+            customTextBg.value = '#2563eb';
+            textPreviewBox.style.backgroundColor = '#2563eb';
+
             const modal = document.getElementById('textModal');
             const modalContent = document.getElementById('textModalContent');
-
-            if (customTextInput) customTextInput.value = '';
-            if (textPreviewSpan) {
-                textPreviewSpan.innerText = 'Yazı';
-                textPreviewSpan.style.fontSize = '32px';
-            }
-            if (customTextSize) customTextSize.value = '32';
-            if (customTextBg) customTextBg.value = '#2563eb';
-            if (textPreviewBox) textPreviewBox.style.backgroundColor = '#2563eb';
-
             setModalVisibility(modal, true);
             requestAnimationFrame(() => {
                 modal.classList.remove('opacity-0');
                 modalContent.classList.remove('scale-95');
-                if (customTextInput) customTextInput.focus();
+                customTextInput.focus();
             });
         }
 
         function closeTextModal() {
             const modal = document.getElementById('textModal');
+            if (modal.classList.contains('hidden')) return;
             const modalContent = document.getElementById('textModalContent');
-
             modal.classList.add('opacity-0');
             modalContent.classList.add('scale-95');
             setTimeout(() => setModalVisibility(modal, false), 200);
         }
 
-        // html-to-image başarısız/çevrimdışı olursa 1:1 metin görselini Canvas ile üret
-        function renderTextBoxToCanvas(text, fontSize, bgColor) {
+        // Çevrimdışı veya kütüphane hatasında canvas ile 1:1 yazı görseli oluşturma yedeği
+        function renderTextImageFallback(text, fontSize, bgColor) {
             const size = 512;
-            const scale = size / 128;
             const canvas = document.createElement('canvas');
             canvas.width = size;
             canvas.height = size;
             const ctx = canvas.getContext('2d');
             ctx.fillStyle = bgColor;
             ctx.fillRect(0, 0, size, size);
+
+            const scaledFont = Math.round(fontSize * 4);
+            ctx.font = `700 ${scaledFont}px Rubik, sans-serif`;
             ctx.fillStyle = '#ffffff';
-            ctx.font = `700 ${fontSize * scale}px Rubik, sans-serif`;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
 
-            const maxW = size - 64;
-            const words = text.split(/\s+/);
+            const maxWidth = size - 64;
+            const words = String(text || 'Yazı').split(/\s+/);
             const lines = [];
-            let line = '';
-            for (const word of words) {
-                const test = line ? `${line} ${word}` : word;
-                if (ctx.measureText(test).width > maxW && line) {
-                    lines.push(line);
-                    line = word;
-                } else {
-                    line = test;
-                }
-            }
-            if (line) lines.push(line);
+            let current = '';
 
-            const lineHeight = fontSize * scale * 1.15;
+            words.forEach(word => {
+                const candidate = current ? `${current} ${word}` : word;
+                if (ctx.measureText(candidate).width > maxWidth && current) {
+                    lines.push(current);
+                    current = word;
+                } else {
+                    current = candidate;
+                }
+            });
+            if (current) lines.push(current);
+
+            const lineHeight = scaledFont * 1.18;
             const startY = size / 2 - ((lines.length - 1) * lineHeight) / 2;
-            lines.forEach((l, i) => ctx.fillText(l, size / 2, startY + i * lineHeight, maxW));
+            lines.forEach((line, i) => ctx.fillText(line, size / 2, startY + i * lineHeight, maxWidth));
             return canvas.toDataURL('image/png');
         }
 
         async function generateTextImage() {
-            const rawText = document.getElementById('customTextInput').value.trim();
-            const displayText = rawText || 'Yazı';
-            const fontSize = parseInt(customTextSize?.value || '32', 10);
-            const bgColor = customTextBg?.value || '#2563eb';
-
+            const textValue = customTextInput.value.trim() || 'Yazı';
+            const fontSizeVal = parseInt(customTextSize.value, 10) || 32;
+            const bgColorVal = customTextBg.value || '#2563eb';
             try {
                 let dataUrl;
                 if (typeof htmlToImage !== 'undefined') {
@@ -3046,59 +3088,26 @@
                             style: { margin: '0' }
                         });
                     } catch {
-                        dataUrl = renderTextBoxToCanvas(displayText, fontSize, bgColor);
+                        dataUrl = renderTextImageFallback(textValue, fontSizeVal, bgColorVal);
                     }
                 } else {
-                    dataUrl = renderTextBoxToCanvas(displayText, fontSize, bgColor);
+                    dataUrl = renderTextImageFallback(textValue, fontSizeVal, bgColorVal);
                 }
 
-                const newImage = {
-                    id: 'textimg_' + Date.now() + Math.random().toString(36).substr(2, 9),
+                state.images.push({
+                    id: 'textimg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10),
                     src: dataUrl,
                     tierId: 'pool',
-                    name: rawText || 'Yazılı Resim'
-                };
-
-                state.images.push(newImage);
+                    name: textValue
+                });
                 renderAll();
                 closeTextModal();
-                showToast("Yazı havuza eklendi!");
+                showToast("Yazı görseli eklendi!");
             } catch (err) {
                 console.error("Yazı resmi oluşturma hatası:", err);
                 showToast("Yazı oluşturulurken bir hata oluştu.", true);
             }
         }
-
-        // JS Modülü (type="module") kullandığımız için fonksiyonları HTML'e bağlıyoruz
-        window.openTextModal = openTextModal;
-        window.closeTextModal = closeTextModal;
-        window.generateTextImage = generateTextImage;
-        window.exportJSON = exportJSON;
-        window.exportPNG = exportPNG;
-        window.openModal = openModal;
-        window.closeModal = closeModal;
-        window.addTierRow = addTierRow;
-        window.saveSettings = saveSettings;
-        window.moveTierUp = moveTierUp;
-        window.moveTierDown = moveTierDown;
-        window.setSwatchColor = setSwatchColor;
-        window.putAllBackToPool = putAllBackToPool;
-        window.deleteImageFromMenu = deleteImageFromMenu;
-        window.viewImage = viewImage;
-        window.closeImageViewer = closeImageViewer;
-        window.openRenameModal = openRenameModal;
-        window.closeRenameModal = closeRenameModal;
-        window.saveRename = saveRename;
-        window.startTierDrag = startTierDrag;
-        window.startDrag = startDrag;
-
-        // Yüzer / sabit kutu ve arama fonksiyonları
-        window.toggleFloatingPool = toggleFloatingPool;
-        window.togglePoolMinimize = togglePoolMinimize;
-        window.togglePoolLayout = togglePoolLayout;
-        window.snapPoolToDock = snapPoolToDock;
-        window.togglePoolSearch = togglePoolSearch;
-        window.clearPoolSearch = clearPoolSearch;
 
         // --- BAŞLANGIÇ ---
         applyPoolState();
