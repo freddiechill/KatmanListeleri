@@ -85,10 +85,10 @@
         }
 
         /* Özel Scrollbar */
-        ::-webkit-scrollbar { width: 8px; height: 8px; }
-        ::-webkit-scrollbar-track { background: #1f2937; }
-        ::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #6b7280; }
+        ::-webkit-scrollbar { width: 7px; height: 7px; }
+        ::-webkit-scrollbar-track { background: rgba(31, 41, 55, 0.5); border-radius: 999px; }
+        ::-webkit-scrollbar-thumb { background: rgba(107, 114, 128, 0.7); border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(156, 163, 175, 0.9); }
 
         input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
         input[type="color"]::-webkit-color-swatch { border: none; border-radius: 0.5rem; }
@@ -109,6 +109,269 @@
         
         .drop-zone-content { min-height: 80px; }
 
+        /* Görsel sürüklenirken hedef katman vurgusu */
+        .tier-drop-active {
+            outline: 2px solid rgba(96, 165, 250, 0.55);
+            outline-offset: -2px;
+            background-color: rgba(59, 130, 246, 0.08) !important;
+        }
+
+        /* --- YÜZER / SABİT GÖRSEL HAVUZU SİSTEMİ --- */
+        .pool-widget {
+            display: flex;
+            flex-direction: column;
+            border-radius: 1rem;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: #1a1d24;
+            box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.25);
+            transition: opacity 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease, background-color 0.22s ease;
+            overflow: hidden;
+        }
+
+        .pool-widget.is-interacting {
+            transition: none !important;
+        }
+
+        /* Sabit (normal akış) mod */
+        .pool-widget.mode-docked {
+            position: relative;
+            width: 100%;
+            margin-top: 0.5rem;
+            border: 2px dashed #374151;
+        }
+
+        /* Yüzer mod ortak cam efekti */
+        .pool-widget.is-floating {
+            position: fixed;
+            z-index: 45;
+            background: rgba(20, 23, 30, 0.78);
+            backdrop-filter: blur(22px) saturate(150%);
+            -webkit-backdrop-filter: blur(22px) saturate(150%);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow:
+                0 24px 60px -12px rgba(0, 0, 0, 0.85),
+                0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+            border-radius: 1.25rem;
+        }
+
+        /* Alt ortalanmış Dock modu */
+        .pool-widget.mode-float-dock {
+            bottom: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(calc(100vw - 24px), 896px);
+        }
+
+        /* Serbest yüzer pencere (PiP) modu */
+        .pool-widget.mode-float-free {
+            transform: none;
+            min-width: 220px;
+            min-height: 118px;
+        }
+
+        /* Görsel sürüklenirken hafif şeffaflaşma (Ghost Mode) */
+        body.is-dragging-image .pool-widget.is-floating:not(.is-drop-target) {
+            opacity: 0.70;
+        }
+
+        /* Görsel havuzun üzerine getirildiğinde */
+        .pool-widget.is-drop-target {
+            border-color: rgba(96, 165, 250, 0.85) !important;
+            box-shadow:
+                0 24px 60px -12px rgba(37, 99, 235, 0.4),
+                0 0 0 2px rgba(96, 165, 250, 0.35) !important;
+            opacity: 1 !important;
+        }
+
+        /* Üst tutamaç çubuğu */
+        .pool-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            padding: 0.5rem 0.75rem;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.01) 100%);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+            flex-shrink: 0;
+        }
+
+        .pool-widget.is-floating .pool-header {
+            cursor: grab;
+            touch-action: none;
+        }
+        .pool-widget.is-floating .pool-header:active {
+            cursor: grabbing;
+        }
+
+        .pool-widget.mode-docked .pool-grip-icon {
+            display: none;
+        }
+
+        .pool-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.3rem;
+            height: 26px;
+            padding: 0 0.5rem;
+            border-radius: 0.5rem;
+            font-size: 11px;
+            font-weight: 500;
+            color: #d1d5db;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: all 0.15s ease;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .pool-btn:hover {
+            background: rgba(255, 255, 255, 0.14);
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.18);
+        }
+        .pool-btn.active {
+            background: rgba(99, 102, 241, 0.28);
+            border-color: rgba(129, 140, 248, 0.55);
+            color: #e0e7ff;
+        }
+
+        /* Havuz içeriği */
+        #imagePool {
+            position: relative;
+            flex: 1 1 auto;
+            min-height: 86px;
+            padding: 0.75rem;
+            display: flex;
+            gap: 0.5rem;
+            background: transparent;
+            border: none;
+            box-shadow: none;
+        }
+
+        #imagePool:empty::after {
+            content: attr(data-empty-msg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            min-height: 60px;
+            font-size: 12px;
+            font-weight: 500;
+            color: rgba(156, 163, 175, 0.8);
+            text-align: center;
+            pointer-events: none;
+            padding: 0 0.5rem;
+        }
+
+        /* Grid vs Strip düzenleri */
+        .pool-widget.layout-grid #imagePool {
+            flex-wrap: wrap;
+            align-items: flex-start;
+            align-content: flex-start;
+            justify-content: flex-start;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .pool-widget.mode-float-dock.layout-grid #imagePool {
+            max-height: 162px;
+        }
+
+        .pool-widget.mode-docked #imagePool {
+            max-height: none;
+            overflow: visible;
+            flex-wrap: wrap;
+        }
+
+        .pool-widget.is-floating.layout-strip #imagePool {
+            flex-wrap: nowrap;
+            align-items: center;
+            justify-content: flex-start;
+            overflow-x: auto;
+            overflow-y: hidden;
+            -webkit-overflow-scrolling: touch;
+            padding-bottom: 0.75rem;
+        }
+
+        .pool-widget.is-floating.layout-strip #imagePool::-webkit-scrollbar { height: 6px; }
+        .pool-widget.is-floating.layout-strip #imagePool::-webkit-scrollbar-thumb {
+            background: rgba(99, 102, 241, 0.75);
+        }
+
+        /* Serbest modda sağ alt köşe boyutlandırma tutamacı */
+        .pool-resize-handle {
+            position: absolute;
+            right: 2px;
+            bottom: 2px;
+            width: 18px;
+            height: 18px;
+            cursor: nwse-resize;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            color: rgba(255, 255, 255, 0.45);
+            border-bottom-right-radius: 1rem;
+            touch-action: none;
+            z-index: 5;
+        }
+        .pool-resize-handle:hover {
+            color: rgba(255, 255, 255, 0.9);
+        }
+        .pool-widget.mode-float-free .pool-resize-handle {
+            display: flex;
+        }
+
+        /* Küçültülmüş Yüzer Kapsül (Pill) */
+        #poolMinimizedPill {
+            position: fixed;
+            bottom: 18px;
+            right: 18px;
+            z-index: 46;
+            display: none;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 0.5rem 0.85rem 0.5rem 0.6rem;
+            border-radius: 9999px;
+            background: rgba(20, 23, 30, 0.82);
+            backdrop-filter: blur(20px) saturate(160%);
+            -webkit-backdrop-filter: blur(20px) saturate(160%);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            box-shadow: 0 18px 40px -10px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+            cursor: pointer;
+            touch-action: none;
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        #poolMinimizedPill.is-visible {
+            display: flex;
+        }
+        #poolMinimizedPill:hover {
+            transform: translateY(-2px) scale(1.03);
+            border-color: rgba(129, 140, 248, 0.6);
+        }
+        #poolMinimizedPill.is-drop-target {
+            transform: scale(1.1);
+            border-color: rgba(96, 165, 250, 0.95);
+            box-shadow: 0 18px 45px -8px rgba(37, 99, 235, 0.55), 0 0 0 3px rgba(96, 165, 250, 0.35);
+        }
+        #poolMinimizedPill.is-interacting {
+            transition: none !important;
+        }
+        @keyframes pillPop {
+            0% { transform: scale(1); }
+            45% { transform: scale(1.14); }
+            100% { transform: scale(1); }
+        }
+        #poolMinimizedPill.pop-anim {
+            animation: pillPop 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* Üst kontrol barındaki yüzer mod göstergesi */
+        #headerFloatToggle.is-on {
+            background: rgba(99, 102, 241, 0.26);
+            border: 1px solid rgba(129, 140, 248, 0.55);
+            color: #e0e7ff;
+        }
+
         @media (max-width: 640px) {
             .draggable-wrapper {
                 width: 48px !important; height: 48px !important;
@@ -117,45 +380,38 @@
             
             .drop-zone-content { min-height: 64px; }
 
-            .mobile-pool-wrapper {
-                position: fixed !important;
-                bottom: 0;
-                left: 0;
-                width: 100%;
-                background-color: #0f1115; 
-                padding: 10px 16px 20px 16px !important;
-                z-index: 50;
-                border-top: 1px solid #1f2937;
-                box-shadow: 0 -10px 25px -5px rgba(0,0,0,0.8);
-                margin-top: 0 !important;
+            .pool-widget.mode-float-dock {
+                bottom: 10px;
+                width: calc(100vw - 16px);
+                border-radius: 1rem;
             }
 
-            .mobile-pool-wrapper::before {
-                content: "↔ Fotoğrafları görmek için kaydırın ↔";
-                display: block;
-                text-align: center;
-                font-size: 10px;
-                color: #9ca3af;
-                margin-bottom: 8px;
-                text-transform: uppercase;
-                font-weight: 700;
-                letter-spacing: 0.05em;
+            .pool-widget.mode-float-dock.layout-grid #imagePool {
+                max-height: 126px;
             }
 
-            .mobile-pool-content {
-                flex-wrap: nowrap !important;
-                overflow-x: auto !important;
-                overflow-y: hidden !important;
-                padding-bottom: 12px !important;
-                justify-content: flex-start !important;
-                -webkit-overflow-scrolling: touch;
+            #imagePool {
+                min-height: 68px;
+                padding: 0.5rem 0.65rem 0.65rem 0.65rem;
             }
 
-            .mobile-pool-content::-webkit-scrollbar { height: 8px; }
-            .mobile-pool-content::-webkit-scrollbar-track { background: #1f2937; border-radius: 4px; }
-            .mobile-pool-content::-webkit-scrollbar-thumb { background: #6366f1; border-radius: 4px; }
+            #imagePool:empty::after {
+                min-height: 48px;
+                font-size: 11px;
+            }
 
-            body { padding-bottom: 160px !important; }
+            .pool-header {
+                padding: 0.4rem 0.6rem;
+            }
+
+            .pool-hide-mobile {
+                display: none !important;
+            }
+
+            #poolMinimizedPill {
+                bottom: 14px;
+                right: 12px;
+            }
         }
     </style>
 </head>
@@ -169,7 +425,7 @@
     </div>
 
     <!-- Özel Toast Bildirim Sistemi -->
-    <div id="toast" class="fixed bottom-4 right-4 bg-gray-800 border border-gray-700 text-white px-5 py-3 rounded-xl shadow-2xl transform translate-y-20 opacity-0 transition-all duration-300 z-[9999] flex items-center gap-3">
+    <div id="toast" class="fixed bottom-4 right-4 bg-gray-800/95 backdrop-blur-md border border-gray-700 text-white px-5 py-3 rounded-xl shadow-2xl transform translate-y-20 opacity-0 transition-all duration-300 z-[9999] flex items-center gap-3 pointer-events-none">
         <span id="toastIcon"></span>
         <span id="toastMessage" class="font-medium text-sm"></span>
     </div>
@@ -216,7 +472,7 @@
         </div>
     </div>
 
-    <!-- Ana Kapsayıcı: İçeriği ekranın tam ortasına (dikey ve yatay simetrik) oturtur -->
+    <!-- Ana Kapsayıcı -->
     <div class="w-full max-w-4xl mx-auto my-auto flex flex-col">
 
         <!-- Üst Kontrol Çubuğu -->
@@ -251,19 +507,25 @@
                     <input type="file" id="imageInput" accept="image/*" multiple class="hidden">
                 </label>
 
-                <!-- 5. Düzenle -->
+                <!-- 5. Yüzer Havuz Aç / Kapat -->
+                <button id="headerFloatToggle" onclick="toggleFloatingPool()" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 transition-all h-8 sm:h-[34px] px-2.5 sm:px-3 rounded-lg flex items-center justify-center gap-1.5 font-medium shadow-md box-border" title="Yüzer Havuzu Aç / Kapat (Kısayol: F)">
+                    <span id="headerFloatDot" class="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
+                    <span id="headerFloatLabel">Yüzer</span>
+                </button>
+
+                <!-- 6. Düzenle -->
                 <button onclick="openModal()" class="bg-gray-700 hover:bg-gray-600 transition-colors h-8 sm:h-[34px] px-2.5 sm:px-3 rounded-lg flex items-center justify-center gap-1 font-medium shadow-md box-border">
                     <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
                     Düzenle
                 </button>
 
-                <!-- 6. Geri Koy -->
+                <!-- 7. Geri Koy -->
                 <button onclick="putAllBackToPool()" class="bg-orange-600 hover:bg-orange-500 transition-colors h-8 sm:h-[34px] px-2.5 sm:px-3 rounded-lg flex items-center justify-center gap-1 font-medium shadow-md box-border" title="Tüm resimleri havuza geri koy">
                     <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
                     Geri Koy
                 </button>
 
-                <!-- 7. İndir -->
+                <!-- 8. İndir -->
                 <button onclick="exportPNG()" class="bg-green-600 hover:bg-green-500 transition-colors h-8 sm:h-[34px] px-2.5 sm:px-3 rounded-lg flex items-center justify-center gap-1 font-medium shadow-md box-border">
                     <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                     İndir
@@ -283,19 +545,78 @@
                 </div>
             </div>
 
-            <!-- Fotoğraf Havuzu -->
-            <div class="mt-2 mobile-pool-wrapper">
-                <div id="imagePool" data-tier-id="pool" class="bg-[#1a1d24] border-2 border-dashed border-gray-700 rounded-2xl p-3 drop-zone-content flex flex-wrap gap-2 items-start justify-start shadow-inner min-h-[90px] mobile-pool-content">
-                    <!-- Yüklenen resimler buraya gelecek -->
-                </div>
+            <!-- Fotoğraf Havuzu Yuvası (Sabit/Yüzer geçişinde yer tutucu görevi görür) -->
+            <div id="poolDockAnchor" class="w-full">
+                <section id="poolWidget" class="pool-widget mode-docked layout-grid" aria-label="Görsel Havuzu">
+                    <!-- Havuz Üst Tutamaç / Kontrol Çubuğu -->
+                    <div id="poolDragHandle" class="pool-header" title="Yüzer moddayken taşımak için sürükle · Alta hizalamak için çift tıkla">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <!-- Sürükleme Noktaları (Yalnızca yüzer modda görünür) -->
+                            <span class="pool-grip-icon text-gray-400/80 flex items-center" aria-hidden="true">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>
+                            </span>
+                            <span class="text-xs sm:text-[13px] font-semibold text-white/90 truncate">Havuz</span>
+                            <span id="poolCountBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/10 text-gray-300 whitespace-nowrap">
+                                <span id="poolStatusDot" class="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>
+                                <span id="poolCountText">0 görsel</span>
+                            </span>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 flex-shrink-0">
+                            <!-- Düzen Geçişi: Izgara / Şerit (Yüzer modda) -->
+                            <button id="poolLayoutBtn" type="button" onclick="togglePoolLayout()" class="pool-btn" title="Görünüm Değiştir: Izgara / Yatay Şerit">
+                                <svg id="poolLayoutIconGrid" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+                                <svg id="poolLayoutIconStrip" class="hidden" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="10" x="3" y="7" rx="2"/><line x1="9" y1="7" x2="9" y2="17"/><line x1="15" y1="7" x2="15" y2="17"/></svg>
+                                <span id="poolLayoutLabel" class="pool-hide-mobile">Şerit</span>
+                            </button>
+
+                            <!-- Alta Hizala (Serbest moddayken görünür) -->
+                            <button id="poolSnapBtn" type="button" onclick="snapPoolToDock()" class="pool-btn hidden" title="Alt ortaya sabitle (Çift tıkla: tutamaç)">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M12 4v7"/><path d="m8 7 4 4 4-4"/></svg>
+                                <span class="pool-hide-mobile">Hizala</span>
+                            </button>
+
+                            <!-- Küçült (Kapsül Modu) -->
+                            <button id="poolMinimizeBtn" type="button" onclick="togglePoolMinimize()" class="pool-btn hidden" title="Kapsüle Küçült (Kısayol: M)">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                            </button>
+
+                            <!-- Yüzmeyi Aç / Kapat -->
+                            <button id="poolFloatBtn" type="button" onclick="toggleFloatingPool()" class="pool-btn" title="Yüzmeyi Aç / Kapat (Kısayol: F)">
+                                <svg id="poolPinIcon" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+                                <span id="poolFloatBtnLabel">Yüzdür</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Resimlerin Tutulduğu Asıl Havuz Alanı -->
+                    <div id="imagePool" data-tier-id="pool" data-empty-msg="Fotoğraf sürükleyip bırak veya 'Resim Yükle'ye tıkla" class="drop-zone-content"></div>
+
+                    <!-- Serbest Mod Boyutlandırma Tutamacı -->
+                    <div id="poolResizeHandle" class="pool-resize-handle" title="Boyutlandırmak için sürükle">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="14" y1="6" x2="6" y2="14"/><line x1="14" y1="10.5" x2="10.5" y2="14"/></svg>
+                    </div>
+                </section>
             </div>
 
         </main>
 
     </div> <!-- Ana Kapsayıcı Bitişi -->
 
+    <!-- Küçültülmüş Yüzer Havuz Kapsülü -->
+    <div id="poolMinimizedPill" role="button" tabindex="0" title="Havuzu açmak için tıkla · Taşımak için sürükle · Görsel bırakarak havuza geri gönder">
+        <div id="pillMiniStack" class="flex items-center -space-x-2"></div>
+        <div class="flex flex-col leading-none pr-1">
+            <span class="text-[11px] font-semibold text-white tracking-wide">Havuz</span>
+            <span id="pillCountText" class="text-[10px] font-medium text-indigo-300 mt-0.5">0 görsel</span>
+        </div>
+        <span class="text-gray-400 hover:text-white pl-1 border-l border-white/10">
+            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+        </span>
+    </div>
+
     <!-- Ayarlar Modalı -->
-    <div id="settingsModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 opacity-0 transition-opacity duration-200">
+    <div id="settingsModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[10200] hidden flex items-center justify-center p-4 opacity-0 transition-opacity duration-200">
         <div class="bg-[#1a1d24] border border-gray-700 rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden transform scale-95 transition-transform duration-200" id="modalContent">
             <div class="p-6 border-b border-gray-800 flex justify-between items-center bg-[#1e222a]">
                 <h2 class="text-xl font-semibold flex items-center gap-2">
@@ -323,7 +644,7 @@
     </div>
 
     <!-- Metin Resmi Oluşturma Modalı -->
-    <div id="textModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 opacity-0 transition-opacity duration-200">
+    <div id="textModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[10200] hidden flex items-center justify-center p-4 opacity-0 transition-opacity duration-200">
         <div class="bg-[#1a1d24] border border-gray-700 rounded-3xl w-full max-w-sm shadow-2xl overflow-hidden transform scale-95 transition-transform duration-200" id="textModalContent">
             <div class="p-5 border-b border-gray-800 flex justify-between items-center bg-[#1e222a]">
                 <h2 class="text-lg font-semibold flex items-center gap-2">
@@ -381,7 +702,7 @@
             }, 3000);
         }
 
-        window.showToast = showToast; // HTML içerisinden çağırabilmek için window'a eklendi
+        window.showToast = showToast;
 
         // --- UYGULAMA DURUMU (STATE) ---
         let state = {
@@ -394,6 +715,542 @@
             ],
             images: []
         };
+
+        // --- YÜZER HAVUZ DURUMU ---
+        const POOL_STORAGE_KEY = 'katmanlist_floating_pool_v1';
+        const defaultPoolState = {
+            floating: true,
+            free: false,
+            minimized: false,
+            layout: window.innerWidth <= 640 ? 'strip' : 'grid',
+            x: null,
+            y: null,
+            width: 340,
+            height: 280,
+            pillX: null,
+            pillY: null
+        };
+
+        function loadPoolState() {
+            try {
+                const raw = localStorage.getItem(POOL_STORAGE_KEY);
+                if (!raw) return { ...defaultPoolState };
+                const parsed = JSON.parse(raw);
+                return { ...defaultPoolState, ...parsed };
+            } catch {
+                return { ...defaultPoolState };
+            }
+        }
+
+        function savePoolState() {
+            try {
+                localStorage.setItem(POOL_STORAGE_KEY, JSON.stringify(poolState));
+            } catch {
+                // localStorage devre dışıysa sessizce devam et
+            }
+        }
+
+        let poolState = loadPoolState();
+
+        const poolWidget = document.getElementById('poolWidget');
+        const poolDragHandle = document.getElementById('poolDragHandle');
+        const poolResizeHandle = document.getElementById('poolResizeHandle');
+        const poolMinimizedPill = document.getElementById('poolMinimizedPill');
+        const toastEl = document.getElementById('toast');
+
+        function clampPoolRect(left, top, width, height) {
+            const margin = 8;
+            const maxW = Math.max(220, window.innerWidth - margin * 2);
+            const maxH = Math.max(118, window.innerHeight - margin * 2);
+            const w = Math.min(Math.max(220, width), maxW);
+            const h = Math.min(Math.max(118, height), maxH);
+            const l = Math.min(Math.max(margin, left), Math.max(margin, window.innerWidth - w - margin));
+            const t = Math.min(Math.max(margin, top), Math.max(margin, window.innerHeight - h - margin));
+            return { left: l, top: t, width: w, height: h };
+        }
+
+        function applyPoolState() {
+            const headerBtn = document.getElementById('headerFloatToggle');
+            const headerDot = document.getElementById('headerFloatDot');
+            const headerLabel = document.getElementById('headerFloatLabel');
+            const floatBtn = document.getElementById('poolFloatBtn');
+            const floatBtnLabel = document.getElementById('poolFloatBtnLabel');
+            const layoutBtn = document.getElementById('poolLayoutBtn');
+            const layoutLabel = document.getElementById('poolLayoutLabel');
+            const iconGrid = document.getElementById('poolLayoutIconGrid');
+            const iconStrip = document.getElementById('poolLayoutIconStrip');
+            const snapBtn = document.getElementById('poolSnapBtn');
+            const minimizeBtn = document.getElementById('poolMinimizeBtn');
+
+            // Sınıf temizliği
+            poolWidget.classList.remove('mode-docked', 'mode-float-dock', 'mode-float-free', 'is-floating', 'layout-grid', 'layout-strip', 'hidden');
+            poolMinimizedPill.classList.remove('is-visible');
+
+            // Düzen sınıfı
+            poolWidget.classList.add(poolState.layout === 'strip' ? 'layout-strip' : 'layout-grid');
+
+            if (poolState.floating) {
+                headerBtn.classList.add('is-on');
+                headerDot.className = 'w-1.5 h-1.5 rounded-full bg-indigo-400 shadow-[0_0_8px_rgba(129,140,248,0.9)]';
+                headerLabel.textContent = 'Yüzer';
+
+                floatBtn.classList.add('active');
+                floatBtnLabel.textContent = 'Sabitle';
+                layoutBtn.classList.remove('hidden');
+                minimizeBtn.classList.remove('hidden');
+
+                if (poolState.layout === 'strip') {
+                    layoutLabel.textContent = 'Izgara';
+                    iconGrid.classList.remove('hidden');
+                    iconStrip.classList.add('hidden');
+                } else {
+                    layoutLabel.textContent = 'Şerit';
+                    iconGrid.classList.add('hidden');
+                    iconStrip.classList.remove('hidden');
+                }
+
+                if (poolState.minimized) {
+                    poolWidget.classList.add('hidden');
+                    poolMinimizedPill.classList.add('is-visible');
+                    applyPillPosition();
+                } else {
+                    poolWidget.classList.add('is-floating');
+                    if (poolState.free && poolState.x !== null && poolState.y !== null) {
+                        const clamped = clampPoolRect(poolState.x, poolState.y, poolState.width, poolState.height);
+                        poolState.x = clamped.left;
+                        poolState.y = clamped.top;
+                        poolState.width = clamped.width;
+                        poolState.height = clamped.height;
+
+                        poolWidget.classList.add('mode-float-free');
+                        poolWidget.style.left = `${clamped.left}px`;
+                        poolWidget.style.top = `${clamped.top}px`;
+                        poolWidget.style.bottom = 'auto';
+                        poolWidget.style.width = `${clamped.width}px`;
+                        poolWidget.style.height = `${clamped.height}px`;
+                        snapBtn.classList.remove('hidden');
+                    } else {
+                        poolState.free = false;
+                        poolWidget.classList.add('mode-float-dock');
+                        poolWidget.style.left = '';
+                        poolWidget.style.top = '';
+                        poolWidget.style.bottom = '';
+                        poolWidget.style.width = '';
+                        poolWidget.style.height = '';
+                        snapBtn.classList.add('hidden');
+                    }
+                }
+            } else {
+                headerBtn.classList.remove('is-on');
+                headerDot.className = 'w-1.5 h-1.5 rounded-full bg-gray-400';
+                headerLabel.textContent = 'Sabit';
+
+                floatBtn.classList.remove('active');
+                floatBtnLabel.textContent = 'Yüzdür';
+                layoutBtn.classList.add('hidden');
+                snapBtn.classList.add('hidden');
+                minimizeBtn.classList.add('hidden');
+
+                poolWidget.classList.add('mode-docked');
+                poolWidget.style.left = '';
+                poolWidget.style.top = '';
+                poolWidget.style.bottom = '';
+                poolWidget.style.width = '';
+                poolWidget.style.height = '';
+            }
+
+            requestAnimationFrame(syncPoolSpacer);
+        }
+
+        function applyPillPosition() {
+            if (poolState.pillX !== null && poolState.pillY !== null) {
+                const rect = poolMinimizedPill.getBoundingClientRect();
+                const w = rect.width || 150;
+                const h = rect.height || 46;
+                const maxX = Math.max(8, window.innerWidth - w - 8);
+                const maxY = Math.max(8, window.innerHeight - h - 8);
+                poolState.pillX = Math.min(Math.max(8, poolState.pillX), maxX);
+                poolState.pillY = Math.min(Math.max(8, poolState.pillY), maxY);
+                poolMinimizedPill.style.left = `${poolState.pillX}px`;
+                poolMinimizedPill.style.top = `${poolState.pillY}px`;
+                poolMinimizedPill.style.right = 'auto';
+                poolMinimizedPill.style.bottom = 'auto';
+            } else {
+                poolMinimizedPill.style.left = '';
+                poolMinimizedPill.style.top = '';
+                poolMinimizedPill.style.right = '';
+                poolMinimizedPill.style.bottom = '';
+            }
+        }
+
+        function syncPoolSpacer() {
+            const isSmall = window.innerWidth <= 640;
+            const basePad = isSmall ? 16 : 32;
+            if (poolState.floating && !poolState.minimized && !poolState.free) {
+                const dockH = poolWidget.offsetHeight || 160;
+                document.body.style.paddingBottom = `${dockH + 34}px`;
+                toastEl.style.bottom = `${dockH + 26}px`;
+            } else if (poolState.floating && poolState.minimized) {
+                document.body.style.paddingBottom = `${basePad + 54}px`;
+                toastEl.style.bottom = isSmall ? '72px' : '74px';
+            } else {
+                document.body.style.paddingBottom = `${basePad}px`;
+                toastEl.style.bottom = '16px';
+            }
+        }
+
+        function updatePoolMeta() {
+            const poolImages = state.images.filter(img => img.tierId === 'pool');
+            const count = poolImages.length;
+            const total = state.images.length;
+            const countTextEl = document.getElementById('poolCountText');
+            const statusDot = document.getElementById('poolStatusDot');
+            const poolEl = document.getElementById('imagePool');
+            const pillCountText = document.getElementById('pillCountText');
+            const pillStack = document.getElementById('pillMiniStack');
+
+            if (total > 0 && count === 0) {
+                countTextEl.textContent = 'Hepsi dizildi';
+                statusDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+                poolEl.setAttribute('data-empty-msg', 'Tüm görseller katmanlara yerleştirildi!');
+                pillCountText.textContent = 'Tamamlandı';
+            } else {
+                countTextEl.textContent = `${count} görsel`;
+                statusDot.className = count > 0 ? 'w-1.5 h-1.5 rounded-full bg-indigo-400' : 'w-1.5 h-1.5 rounded-full bg-gray-500';
+                poolEl.setAttribute('data-empty-msg', "Fotoğraf sürükleyip bırak veya 'Resim Yükle'ye tıkla");
+                pillCountText.textContent = `${count} görsel`;
+            }
+
+            // Kapsül içindeki minik üst üste önizleme görselleri
+            pillStack.innerHTML = '';
+            const previewImgs = poolImages.slice(0, 3);
+            if (previewImgs.length === 0) {
+                const iconBox = document.createElement('div');
+                iconBox.className = 'w-7 h-7 rounded-full bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-center text-indigo-300';
+                iconBox.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>';
+                pillStack.appendChild(iconBox);
+            } else {
+                previewImgs.forEach((imgData) => {
+                    const thumb = document.createElement('img');
+                    thumb.src = imgData.src;
+                    thumb.className = 'w-7 h-7 rounded-md object-cover border border-white/30 bg-[#1e222a] shadow-md';
+                    pillStack.appendChild(thumb);
+                });
+            }
+
+            requestAnimationFrame(syncPoolSpacer);
+        }
+
+        function toggleFloatingPool() {
+            poolState.floating = !poolState.floating;
+            if (poolState.floating) {
+                poolState.minimized = false;
+                showToast("Havuz yüzer moda alındı.");
+            } else {
+                poolState.minimized = false;
+                showToast("Havuz tablonun altına sabitlendi.");
+            }
+            applyPoolState();
+            savePoolState();
+        }
+
+        function togglePoolMinimize() {
+            if (!poolState.floating) {
+                poolState.floating = true;
+                poolState.minimized = true;
+            } else {
+                poolState.minimized = !poolState.minimized;
+            }
+            applyPoolState();
+            savePoolState();
+        }
+
+        function togglePoolLayout() {
+            poolState.layout = poolState.layout === 'strip' ? 'grid' : 'strip';
+            applyPoolState();
+            savePoolState();
+        }
+
+        function snapPoolToDock() {
+            poolState.free = false;
+            poolState.minimized = false;
+            poolState.x = null;
+            poolState.y = null;
+            applyPoolState();
+            savePoolState();
+            showToast("Havuz alt ortaya hizalandı.");
+        }
+
+        // Şerit modunda fare tekerleği ile yatay kaydırma
+        document.getElementById('imagePool').addEventListener('wheel', (e) => {
+            if (poolState.floating && poolState.layout === 'strip' && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                e.currentTarget.scrollLeft += e.deltaY;
+                e.preventDefault();
+            }
+        }, { passive: false });
+
+        // --- YÜZER HAVUZ PENCERESİNİ SÜRÜKLEME ---
+        let poolWinDrag = null;
+
+        function startPoolWindowDrag(e) {
+            if (!poolState.floating || poolState.minimized) return;
+            if (e.type === 'mousedown' && e.button !== 0) return;
+            if (e.target.closest('button')) return;
+
+            const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
+            const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+            const rect = poolWidget.getBoundingClientRect();
+
+            poolWinDrag = {
+                startX: clientX,
+                startY: clientY,
+                originLeft: rect.left,
+                originTop: rect.top,
+                width: Math.min(rect.width, 460),
+                height: Math.max(rect.height, 160),
+                moved: false
+            };
+
+            document.addEventListener('mousemove', movePoolWindowDrag);
+            document.addEventListener('touchmove', movePoolWindowDrag, { passive: false });
+            document.addEventListener('mouseup', endPoolWindowDrag);
+            document.addEventListener('touchend', endPoolWindowDrag);
+        }
+
+        function movePoolWindowDrag(e) {
+            if (!poolWinDrag) return;
+            const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
+            const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+            const dx = clientX - poolWinDrag.startX;
+            const dy = clientY - poolWinDrag.startY;
+
+            if (!poolWinDrag.moved && (Math.abs(dx) > 5 || Math.abs(dy) > 5)) {
+                poolWinDrag.moved = true;
+                poolWidget.classList.add('is-interacting');
+                if (!poolState.free) {
+                    const rect = poolWidget.getBoundingClientRect();
+                    // Alt dock'tan çıkarken kullanıcı rahat taşısın diye genişliği koru veya makul boyuta çek
+                    const targetW = Math.min(rect.width, window.innerWidth - 24);
+                    const targetH = Math.max(rect.height, 150);
+                    poolState.free = true;
+                    poolState.width = targetW;
+                    poolState.height = targetH;
+                    poolWinDrag.originLeft = rect.left;
+                    poolWinDrag.originTop = rect.top;
+                    poolWidget.classList.remove('mode-float-dock');
+                    poolWidget.classList.add('mode-float-free');
+                    poolWidget.style.width = `${targetW}px`;
+                    poolWidget.style.height = `${targetH}px`;
+                    poolWidget.style.bottom = 'auto';
+                    document.getElementById('poolSnapBtn').classList.remove('hidden');
+                }
+            }
+
+            if (poolWinDrag.moved) {
+                if (e.cancelable) e.preventDefault();
+                const clamped = clampPoolRect(
+                    poolWinDrag.originLeft + dx,
+                    poolWinDrag.originTop + dy,
+                    poolState.width,
+                    poolState.height
+                );
+                poolState.x = clamped.left;
+                poolState.y = clamped.top;
+                poolWidget.style.left = `${clamped.left}px`;
+                poolWidget.style.top = `${clamped.top}px`;
+            }
+        }
+
+        function endPoolWindowDrag() {
+            if (!poolWinDrag) return;
+            poolWidget.classList.remove('is-interacting');
+            if (poolWinDrag.moved) {
+                syncPoolSpacer();
+                savePoolState();
+            }
+            document.removeEventListener('mousemove', movePoolWindowDrag);
+            document.removeEventListener('touchmove', movePoolWindowDrag);
+            document.removeEventListener('mouseup', endPoolWindowDrag);
+            document.removeEventListener('touchend', endPoolWindowDrag);
+            poolWinDrag = null;
+        }
+
+        poolDragHandle.addEventListener('mousedown', startPoolWindowDrag);
+        poolDragHandle.addEventListener('touchstart', startPoolWindowDrag, { passive: true });
+        poolDragHandle.addEventListener('dblclick', (e) => {
+            if (e.target.closest('button')) return;
+            if (poolState.floating && poolState.free) snapPoolToDock();
+        });
+
+        // --- SERBEST PENCERE BOYUTLANDIRMA ---
+        let poolResizeState = null;
+
+        function startPoolResize(e) {
+            if (!poolState.floating || !poolState.free) return;
+            e.stopPropagation();
+            if (e.cancelable) e.preventDefault();
+
+            const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
+            const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+            const rect = poolWidget.getBoundingClientRect();
+
+            poolResizeState = {
+                startX: clientX,
+                startY: clientY,
+                startW: rect.width,
+                startH: rect.height,
+                left: rect.left,
+                top: rect.top
+            };
+            poolWidget.classList.add('is-interacting');
+
+            document.addEventListener('mousemove', movePoolResize);
+            document.addEventListener('touchmove', movePoolResize, { passive: false });
+            document.addEventListener('mouseup', endPoolResize);
+            document.addEventListener('touchend', endPoolResize);
+        }
+
+        function movePoolResize(e) {
+            if (!poolResizeState) return;
+            if (e.cancelable) e.preventDefault();
+            const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
+            const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+
+            const newW = Math.max(220, Math.min(window.innerWidth - poolResizeState.left - 8, poolResizeState.startW + (clientX - poolResizeState.startX)));
+            const newH = Math.max(118, Math.min(window.innerHeight - poolResizeState.top - 8, poolResizeState.startH + (clientY - poolResizeState.startY)));
+
+            poolState.width = newW;
+            poolState.height = newH;
+            poolWidget.style.width = `${newW}px`;
+            poolWidget.style.height = `${newH}px`;
+        }
+
+        function endPoolResize() {
+            if (!poolResizeState) return;
+            poolWidget.classList.remove('is-interacting');
+            savePoolState();
+            document.removeEventListener('mousemove', movePoolResize);
+            document.removeEventListener('touchmove', movePoolResize);
+            document.removeEventListener('mouseup', endPoolResize);
+            document.removeEventListener('touchend', endPoolResize);
+            poolResizeState = null;
+        }
+
+        poolResizeHandle.addEventListener('mousedown', startPoolResize);
+        poolResizeHandle.addEventListener('touchstart', startPoolResize, { passive: false });
+
+        // --- KÜÇÜLTÜLMÜŞ KAPSÜL (SÜRÜKLE & TIKLA) ---
+        let pillDrag = null;
+
+        function startPillDrag(e) {
+            if (e.type === 'mousedown' && e.button !== 0) return;
+            const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
+            const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+            const rect = poolMinimizedPill.getBoundingClientRect();
+
+            pillDrag = {
+                startX: clientX,
+                startY: clientY,
+                originLeft: rect.left,
+                originTop: rect.top,
+                width: rect.width,
+                height: rect.height,
+                moved: false
+            };
+
+            document.addEventListener('mousemove', movePillDrag);
+            document.addEventListener('touchmove', movePillDrag, { passive: false });
+            document.addEventListener('mouseup', endPillDrag);
+            document.addEventListener('touchend', endPillDrag);
+        }
+
+        function movePillDrag(e) {
+            if (!pillDrag) return;
+            const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
+            const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+            const dx = clientX - pillDrag.startX;
+            const dy = clientY - pillDrag.startY;
+
+            if (!pillDrag.moved && (Math.abs(dx) > 5 || Math.abs(dy) > 5)) {
+                pillDrag.moved = true;
+                poolMinimizedPill.classList.add('is-interacting');
+            }
+
+            if (pillDrag.moved) {
+                if (e.cancelable) e.preventDefault();
+                const maxX = Math.max(8, window.innerWidth - pillDrag.width - 8);
+                const maxY = Math.max(8, window.innerHeight - pillDrag.height - 8);
+                const l = Math.min(Math.max(8, pillDrag.originLeft + dx), maxX);
+                const t = Math.min(Math.max(8, pillDrag.originTop + dy), maxY);
+                poolState.pillX = l;
+                poolState.pillY = t;
+                poolMinimizedPill.style.left = `${l}px`;
+                poolMinimizedPill.style.top = `${t}px`;
+                poolMinimizedPill.style.right = 'auto';
+                poolMinimizedPill.style.bottom = 'auto';
+            }
+        }
+
+        function endPillDrag() {
+            if (!pillDrag) return;
+            poolMinimizedPill.classList.remove('is-interacting');
+            const wasMoved = pillDrag.moved;
+            document.removeEventListener('mousemove', movePillDrag);
+            document.removeEventListener('touchmove', movePillDrag);
+            document.removeEventListener('mouseup', endPillDrag);
+            document.removeEventListener('touchend', endPillDrag);
+            pillDrag = null;
+
+            if (wasMoved) {
+                savePoolState();
+            } else {
+                poolState.minimized = false;
+                applyPoolState();
+                savePoolState();
+            }
+        }
+
+        poolMinimizedPill.addEventListener('mousedown', startPillDrag);
+        poolMinimizedPill.addEventListener('touchstart', startPillDrag, { passive: true });
+        poolMinimizedPill.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                poolState.minimized = false;
+                applyPoolState();
+                savePoolState();
+            }
+        });
+
+        // Klavye kısayolları: F = Yüzmeyi aç/kapat, M = Küçült/Aç, Esc = Modalları kapat
+        document.addEventListener('keydown', (e) => {
+            const tag = e.target.tagName;
+            const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || e.target.isContentEditable;
+            if (isTyping) return;
+
+            if (e.key === 'Escape') {
+                closeImageViewer();
+                closeRenameModal();
+                closeModal();
+                closeTextModal();
+                hideContextMenu();
+                return;
+            }
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+            const k = e.key.toLowerCase();
+            if (k === 'f') {
+                e.preventDefault();
+                toggleFloatingPool();
+            } else if (k === 'm' && poolState.floating) {
+                e.preventDefault();
+                togglePoolMinimize();
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            adjustTierLabelSizes();
+            if (poolState.floating) applyPoolState();
+        });
 
         // --- HAVUZA GERİ KOY ---
         function putAllBackToPool() {
@@ -463,7 +1320,7 @@
             });
         }
 
-        // Dışarıya tıklanınca çarpı (X) butonlarını gizleme
+        // Dışarıya tıklanınca sağ tık menüsünü gizleme
         document.addEventListener('mousedown', hideContextMenuEvent);
         document.addEventListener('touchstart', hideContextMenuEvent, { passive: true });
         
@@ -536,6 +1393,7 @@
             });
 
             adjustTierLabelSizes();
+            updatePoolMeta();
         }
 
         // --- YAZI BOYUTUNU OTOMATİK KÜÇÜLTME MANTIĞI ---
@@ -560,9 +1418,8 @@
                 }
             });
         }
-        window.addEventListener('resize', adjustTierLabelSizes);
 
-        // --- YENİ: KATMAN (TIER) SÜRÜKLE VE BIRAK MANTIĞI ---
+        // --- KATMAN (TIER) SÜRÜKLE VE BIRAK MANTIĞI ---
         let tierDragState = null;
 
         function startTierDrag(e, id) {
@@ -592,17 +1449,15 @@
 
             if (!tierDragState.isDragging) {
                 const dy = clientY - tierDragState.startY;
-                if (Math.abs(dy) > 5) { // Hassasiyet
+                if (Math.abs(dy) > 5) {
                     tierDragState.isDragging = true;
                     
-                    // Görsel Yedek (Placeholder) Oluştur
                     tierDragState.placeholder = document.createElement('div');
                     tierDragState.placeholder.className = 'w-full bg-[#13151a] border-2 border-dashed border-gray-600 rounded-xl';
                     tierDragState.placeholder.style.height = `${tierDragState.element.offsetHeight}px`;
                     
                     tierDragState.element.parentNode.insertBefore(tierDragState.placeholder, tierDragState.element);
                     
-                    // Sürüklenen satırı havaya kaldır
                     tierDragState.element.style.position = 'fixed';
                     tierDragState.element.style.zIndex = '9000';
                     tierDragState.element.style.width = `${tierDragState.placeholder.offsetWidth}px`;
@@ -620,11 +1475,10 @@
                 tierDragState.element.style.top = `${y}px`;
                 tierDragState.element.style.left = `${tierDragState.placeholder.getBoundingClientRect().left}px`;
 
-                // Diğer satırlarla yer değiştirme mantığı
                 const siblings = Array.from(document.getElementById('tierList').children).filter(el => el !== tierDragState.element && el !== tierDragState.placeholder);
                 let nextSibling = siblings.find(sibling => {
                     const box = sibling.getBoundingClientRect();
-                    return clientY < box.top + box.height / 2; // Farenin yarıyı geçip geçmediği kontrolü
+                    return clientY < box.top + box.height / 2;
                 });
 
                 const parent = document.getElementById('tierList');
@@ -636,16 +1490,14 @@
             }
         }
 
-        function endTierDrag(e) {
+        function endTierDrag() {
             if (!tierDragState) return;
             
             if (tierDragState.isDragging) {
-                // DOM yerleşimini onayla
                 const parent = document.getElementById('tierList');
                 parent.insertBefore(tierDragState.element, tierDragState.placeholder);
                 tierDragState.placeholder.remove();
                 
-                // Stilleri Temizle
                 tierDragState.element.style.position = '';
                 tierDragState.element.style.zIndex = '';
                 tierDragState.element.style.width = '';
@@ -654,7 +1506,6 @@
                 tierDragState.element.style.boxShadow = '';
                 tierDragState.element.style.opacity = '';
 
-                // Yeni sıralamayı state'e kaydet
                 const newTiers = [];
                 Array.from(parent.children).forEach(child => {
                     const id = child.getAttribute('data-tier-id');
@@ -662,7 +1513,7 @@
                     if (tier) newTiers.push(tier);
                 });
                 state.tiers = newTiers;
-                renderAll(); // Sınır çizgilerini onarmak için
+                renderAll();
             }
             
             document.removeEventListener('mousemove', tierDragMove);
@@ -672,11 +1523,41 @@
             tierDragState = null;
         }
 
-
-        // --- GÖRSEL (RESİM) SÜRÜKLE VE BIRAK MANTIĞI ---
+        // --- GÖRSEL (RESİM) SÜRÜKLE VE BIRAK + OTOMATİK KAYDIRMA ---
         let dragState = null;
         let longPressTimer = null; 
         let dragUpdatePending = false; 
+        let autoScrollRaf = null;
+        let lastDragClientX = 0;
+        let lastDragClientY = 0;
+        let hoveringMinimizedPill = false;
+
+        function clearDropHighlights() {
+            document.querySelectorAll('.tier-drop-active').forEach(el => el.classList.remove('tier-drop-active'));
+            poolWidget.classList.remove('is-drop-target');
+            poolMinimizedPill.classList.remove('is-drop-target');
+        }
+
+        function autoScrollLoop() {
+            if (!dragState || !dragState.isDragging) {
+                autoScrollRaf = null;
+                return;
+            }
+            const edge = 68;
+            const targetUnderPointer = document.elementFromPoint(lastDragClientX, lastDragClientY);
+            const insidePool = targetUnderPointer && (targetUnderPointer.closest('#poolWidget') || targetUnderPointer.closest('#poolMinimizedPill'));
+
+            if (!insidePool) {
+                if (lastDragClientY < edge) {
+                    const speed = Math.ceil(((edge - lastDragClientY) / edge) * 14);
+                    window.scrollBy(0, -speed);
+                } else if (lastDragClientY > window.innerHeight - edge) {
+                    const speed = Math.ceil(((lastDragClientY - (window.innerHeight - edge)) / edge) * 14);
+                    window.scrollBy(0, speed);
+                }
+            }
+            autoScrollRaf = requestAnimationFrame(autoScrollLoop);
+        }
 
         function startDrag(e) {
             if (e.type === 'mousedown' && e.button !== 0) return; 
@@ -687,6 +1568,8 @@
             
             const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
             const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+            lastDragClientX = clientX;
+            lastDragClientY = clientY;
 
             if (e.type === 'touchstart') {
                 longPressTimer = setTimeout(() => {
@@ -716,6 +1599,8 @@
 
             const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
             const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+            lastDragClientX = clientX;
+            lastDragClientY = clientY;
 
             if (!dragState.isDragging) {
                 const dx = clientX - dragState.startX;
@@ -723,17 +1608,18 @@
                 
                 if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
                     dragState.isDragging = true;
+                    document.body.classList.add('is-dragging-image');
                     if (longPressTimer) clearTimeout(longPressTimer);
                     
                     const rect = dragState.element.getBoundingClientRect();
                     const clone = dragState.element.cloneNode(true);
                     
                     const cloneDel = clone.querySelector('.delete-btn');
-                    if(cloneDel) cloneDel.remove();
+                    if (cloneDel) cloneDel.remove();
 
                     clone.style.position = 'fixed';
-                    clone.style.left = `0px`; 
-                    clone.style.top = `0px`;  
+                    clone.style.left = '0px'; 
+                    clone.style.top = '0px';  
                     clone.style.width = `${rect.width}px`;
                     clone.style.height = `${rect.height}px`;
                     clone.style.pointerEvents = 'none'; 
@@ -758,6 +1644,7 @@
                     dragState.element.style.pointerEvents = 'none'; 
                     
                     document.querySelectorAll('.delete-btn').forEach(b => b.classList.add('opacity-0', 'pointer-events-none'));
+                    if (!autoScrollRaf) autoScrollRaf = requestAnimationFrame(autoScrollLoop);
                 }
             }
 
@@ -788,15 +1675,37 @@
             if (!dragState || !dragState.element) return;
 
             const targetEl = document.elementFromPoint(clientX, clientY);
+            clearDropHighlights();
+            hoveringMinimizedPill = false;
+
             if (!targetEl) return;
 
-            const dropZone = targetEl.closest('[data-tier-id]');
+            // Küçültülmüş kapsül üzerine bırakma desteği
+            if (targetEl.closest('#poolMinimizedPill')) {
+                hoveringMinimizedPill = true;
+                poolMinimizedPill.classList.add('is-drop-target');
+                return;
+            }
+
+            let dropZone = targetEl.closest('[data-tier-id]');
+            const overPoolWidget = targetEl.closest('#poolWidget');
+
+            if (!dropZone && overPoolWidget && !poolState.minimized) {
+                dropZone = document.getElementById('imagePool');
+            }
             if (!dropZone) return;
 
             let dropContent = dropZone.classList.contains('drop-zone-content') ? dropZone : dropZone.querySelector('.drop-zone-content');
             if (!dropContent && dropZone.id === 'imagePool') dropContent = dropZone;
 
             if (dropContent) {
+                if (dropContent.id === 'imagePool') {
+                    poolWidget.classList.add('is-drop-target');
+                } else {
+                    const row = dropContent.closest('[data-tier-id]');
+                    if (row) row.classList.add('tier-drop-active');
+                }
+
                 const hoveredWrapper = targetEl.closest('.draggable-wrapper');
 
                 if (hoveredWrapper && hoveredWrapper !== dragState.element && hoveredWrapper.parentNode === dropContent) {
@@ -818,7 +1727,12 @@
                         if (dragState.element.parentNode !== dropContent) dropContent.appendChild(dragState.element);
                     } else {
                         const lastBox = actualLastChild.getBoundingClientRect();
-                        if (clientY > lastBox.bottom || (clientY >= lastBox.top && clientX > lastBox.right)) {
+                        const isStrip = dropContent.id === 'imagePool' && poolState.floating && poolState.layout === 'strip';
+                        const shouldAppend = isStrip
+                            ? (clientX > lastBox.right)
+                            : (clientY > lastBox.bottom || (clientY >= lastBox.top && clientX > lastBox.right));
+
+                        if (shouldAppend) {
                             if (dragState.element.parentNode !== dropContent || dragState.element.nextElementSibling !== null) {
                                 dropContent.appendChild(dragState.element);
                             }
@@ -829,10 +1743,21 @@
         }
 
         function endDrag(e) {
-            if (longPressTimer) clearTimeout(longPressTimer); 
+            if (longPressTimer) clearTimeout(longPressTimer);
+            if (autoScrollRaf) {
+                cancelAnimationFrame(autoScrollRaf);
+                autoScrollRaf = null;
+            }
+            document.body.classList.remove('is-dragging-image');
+            clearDropHighlights();
+
             if (!dragState) return;
 
             if (dragState.isDragging) {
+                const draggedId = dragState.id;
+                const droppedOnPill = hoveringMinimizedPill;
+                hoveringMinimizedPill = false;
+
                 const newImages = [];
                 
                 state.tiers.forEach(tier => {
@@ -863,10 +1788,23 @@
 
                 state.images = newImages;
 
-                const finalRect = dragState.element.getBoundingClientRect();
-                const centerX = finalRect.left + (finalRect.width / 2);
-                const centerY = finalRect.top + (finalRect.height / 2);
-                spawnParticles(centerX, centerY);
+                if (droppedOnPill) {
+                    const droppedImg = state.images.find(img => img.id === draggedId);
+                    if (droppedImg) {
+                        droppedImg.tierId = 'pool';
+                        const pillRect = poolMinimizedPill.getBoundingClientRect();
+                        spawnParticles(pillRect.left + pillRect.width / 2, pillRect.top + pillRect.height / 2);
+                        poolMinimizedPill.classList.remove('pop-anim');
+                        void poolMinimizedPill.offsetWidth;
+                        poolMinimizedPill.classList.add('pop-anim');
+                        showToast("Görsel havuza geri gönderildi!");
+                    }
+                } else {
+                    const finalRect = dragState.element.getBoundingClientRect();
+                    const centerX = finalRect.left + (finalRect.width / 2);
+                    const centerY = finalRect.top + (finalRect.height / 2);
+                    spawnParticles(centerX, centerY);
+                }
             }
 
             if (dragState.clone) dragState.clone.remove();
@@ -917,7 +1855,7 @@
             }
         }
 
-        // --- YENİ: DOSYA SÜRÜKLE BIRAK YÜKLEMESİ (GİZLİ OVERLAY) ---
+        // --- DOSYA SÜRÜKLE BIRAK YÜKLEMESİ (GİZLİ OVERLAY) ---
         const dragOverlay = document.getElementById('dragDropOverlay');
         let overlayCounter = 0;
 
@@ -953,7 +1891,7 @@
             }
         });
 
-        // Görsellerin link paylaşımında veritabanı sınırına (1MB) takılmaması için otomatik sıkıştırma işlemi
+        // Görsellerin link paylaşımında veritabanı sınırına takılmaması için otomatik sıkıştırma
         function compressImage(base64Str, maxWidth = 300, maxHeight = 300) {
             return new Promise((resolve) => {
                 const img = new Image();
@@ -971,7 +1909,7 @@
                     canvas.height = h;
                     const ctx = canvas.getContext('2d');
                     ctx.drawImage(img, 0, 0, w, h);
-                    resolve(canvas.toDataURL('image/webp', 0.6)); // WebP formatında %60 kalite
+                    resolve(canvas.toDataURL('image/webp', 0.6));
                 };
             });
         }
@@ -984,7 +1922,6 @@
                 fileAdded = true;
                 const reader = new FileReader();
                 reader.onload = async (event) => {
-                    // Resmi sıkıştır (Bulut veritabanına sığması ve hızlı yüklenmesi için)
                     const compressedBase64 = await compressImage(event.target.result);
 
                     const newImage = {
@@ -995,13 +1932,17 @@
                     };
                     state.images.push(newImage);
                     renderAll();
+                    if (poolState.floating && poolState.minimized) {
+                        poolMinimizedPill.classList.remove('pop-anim');
+                        void poolMinimizedPill.offsetWidth;
+                        poolMinimizedPill.classList.add('pop-anim');
+                    }
                 };
                 reader.readAsDataURL(file);
             });
             if (fileAdded) showToast("Resimler ekleniyor...");
         }
 
-        // Tıklama ile Yükleme
         const imageInput = document.getElementById('imageInput');
         if (imageInput) {
             imageInput.addEventListener('change', function(e) {
@@ -1010,7 +1951,7 @@
             });
         }
 
-        // --- SAĞ TIK / UZUN BASMA MENÜSÜ VE ÖZELLİKLERİ ---
+        // --- SAĞ TIK / UZUN BASMA MENÜSÜ ---
         let selectedMenuImageId = null;
 
         function showContextMenu(e, id, isTouch = false) {
@@ -1282,14 +2223,14 @@
             const modal = document.getElementById('textModal');
             const modalContent = document.getElementById('textModalContent');
             
-            if(customTextInput) customTextInput.value = '';
-            if(textPreviewSpan) {
+            if (customTextInput) customTextInput.value = '';
+            if (textPreviewSpan) {
                 textPreviewSpan.innerText = 'Yazı';
                 textPreviewSpan.style.fontSize = '32px';
             }
-            if(customTextSize) customTextSize.value = '32';
-            if(customTextBg) customTextBg.value = '#2563eb';
-            if(textPreviewBox) textPreviewBox.style.backgroundColor = '#2563eb';
+            if (customTextSize) customTextSize.value = '32';
+            if (customTextBg) customTextBg.value = '#2563eb';
+            if (textPreviewBox) textPreviewBox.style.backgroundColor = '#2563eb';
 
             modal.classList.remove('hidden');
             requestAnimationFrame(() => {
@@ -1331,7 +2272,7 @@
             }
         }
 
-        // JS Modülü (type="module") kullandığımız için fonksiyonları HTML'e bağlıyoruz
+        // JS Modülü kullandığımız için fonksiyonları HTML'e bağlıyoruz
         window.openTextModal = openTextModal;
         window.closeTextModal = closeTextModal;
         window.generateTextImage = generateTextImage;
@@ -1354,9 +2295,15 @@
         window.startTierDrag = startTierDrag;
         window.startDrag = startDrag;
 
-        // --- BAŞLANGIÇ ---
-        renderAll();
+        // Yüzer havuz fonksiyonları
+        window.toggleFloatingPool = toggleFloatingPool;
+        window.togglePoolMinimize = togglePoolMinimize;
+        window.togglePoolLayout = togglePoolLayout;
+        window.snapPoolToDock = snapPoolToDock;
 
+        // --- BAŞLANGIÇ ---
+        applyPoolState();
+        renderAll();
     </script>
 </body>
 </html>
