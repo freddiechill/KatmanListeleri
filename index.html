@@ -2186,6 +2186,7 @@
                             id: doc.id,
                             title: d.title || 'İsimsiz Liste',
                             preview: d.preview || '',
+                            storageVersion: Number(d.storageVersion) || 1,
                             tierCount: Number(d.tierCount) || (d.state && Array.isArray(d.state.tiers) ? d.state.tiers.length : 0),
                             imageCount: Number(d.imageCount) || (d.state && Array.isArray(d.state.images) ? d.state.images.length : 0),
                             state: d.state || null,
@@ -2207,19 +2208,129 @@
                     req.onerror = () => reject(req.error);
                 });
             },
-            async save(record) {
+            async load(item) {
+                if (!item || !item.state) {
+                    throw new Error('Liste verisi bulunamadı.');
+                }
+                const db = await getFirebaseDb();
+                const needsSubcollection = db && (
+                    Number(item.storageVersion) >= 2 ||
+                    ((!Array.isArray(item.state.images) || item.state.images.length === 0) && Number(item.imageCount) > 0)
+                );
+                if (!needsSubcollection) {
+                    return item.state;
+                }
+                const imgSnap = await db.collection(FIRESTORE_COLLECTION)
+                    .doc(item.id)
+                    .collection('images')
+                    .get();
+
+                const images = imgSnap.docs
+                    .map(doc => {
+                        const d = doc.data() || {};
+                        return {
+                            id: typeof d.id === 'string' && d.id ? d.id : doc.id,
+                            src: typeof d.src === 'string' ? d.src : '',
+                            tierId: typeof d.tierId === 'string' ? d.tierId : 'pool',
+                            name: typeof d.name === 'string' ? d.name : '',
+                            _order: Number.isFinite(Number(d.order)) ? Number(d.order) : 0
+                        };
+                    })
+                    .filter(img => img.src)
+                    .sort((a, b) => a._order - b._order)
+                    .map(({ _order, ...rest }) => rest);
+
+                return {
+                    tiers: Array.isArray(item.state.tiers) ? item.state.tiers : [],
+                    images
+                };
+            },
+            async save(record, onProgress = null) {
                 const db = await getFirebaseDb();
                 if (db) {
-                    const payload = { ...record };
-                    const serializedSize = new Blob([JSON.stringify(payload)]).size;
-                    if (serializedSize > 950 * 1024) {
-                        const err = new Error('Liste görselleri çok büyük olduğu için 1 MB online kayıt sınırını aşıyor. JSON İndir seçeneğini kullanabilir veya daha az/küçük görsel ekleyebilirsiniz.');
-                        err.code = 'SIZE_LIMIT';
-                        throw err;
+                    const docRef = db.collection(FIRESTORE_COLLECTION).doc(record.id);
+                    const imagesRef = docRef.collection('images');
+                    const rawImages = (record.state && Array.isArray(record.state.images)) ? record.state.images : [];
+                    const totalImages = rawImages.length;
+
+                    // Görselleri otomatik sıkıştırıp alt koleksiyon belgelerini hazırla
+                    const preparedImages = [];
+                    for (let i = 0; i < totalImages; i++) {
+                        if (typeof onProgress === 'function') {
+                            onProgress(`Görseller hazırlanıyor (${i + 1}/${totalImages})...`);
+                        }
+                        const img = rawImages[i];
+                        const compressedSrc = await compressImageForOnline(img.src, 512, 0.78);
+                        const safeDocId = toFirestoreSafeDocId(img.id, i);
+                        const imageDoc = {
+                            id: img.id,
+                            src: compressedSrc,
+                            tierId: img.tierId || 'pool',
+                            name: typeof img.name === 'string' ? img.name : '',
+                            order: i
+                        };
+                        const imgBytes = new Blob([JSON.stringify(imageDoc)]).size;
+                        if (imgBytes > 950 * 1024) {
+                            throw new Error(`"${img.name || 'Görsel ' + (i + 1)}" sıkıştırmadan sonra bile 1 MB sınırını aşıyor.`);
+                        }
+                        preparedImages.push({ docId: safeDocId, data: imageDoc });
                     }
-                    await db.collection(FIRESTORE_COLLECTION).doc(record.id).set(payload);
-                    return record;
+
+                    // Ana belgeye görselleri gömmeyerek galeri açılışını çok hızlı tut
+                    const safePreview = record.preview
+                        ? await resizeDataUrl(record.preview, 560, 0.7)
+                        : '';
+                    const mainPayload = {
+                        id: record.id,
+                        title: record.title,
+                        preview: safePreview,
+                        storageVersion: 2,
+                        tierCount: record.tierCount,
+                        imageCount: totalImages,
+                        state: {
+                            tiers: (record.state && Array.isArray(record.state.tiers)) ? record.state.tiers : [],
+                            images: []
+                        },
+                        createdAt: record.createdAt,
+                        updatedAt: record.updatedAt
+                    };
+
+                    if (typeof onProgress === 'function') {
+                        onProgress('Listeye kaydediliyor...');
+                    }
+
+                    // Mevcut alt koleksiyon görsellerini kontrol edip silinenleri temizle
+                    const newIds = new Set(preparedImages.map(p => p.docId));
+                    const existingSnap = await imagesRef.get();
+                    const ops = [];
+                    existingSnap.docs.forEach(d => {
+                        if (!newIds.has(d.id)) {
+                            ops.push({ type: 'delete', ref: d.ref });
+                        }
+                    });
+                    preparedImages.forEach(p => {
+                        ops.push({ type: 'set', ref: imagesRef.doc(p.docId), data: p.data });
+                    });
+
+                    // Firestore WriteBatch 500 işlem sınırının altında kalmak için 150'şerli paketler halinde yaz
+                    const BATCH_SIZE = 150;
+                    for (let start = 0; start < ops.length; start += BATCH_SIZE) {
+                        const chunk = ops.slice(start, start + BATCH_SIZE);
+                        if (typeof onProgress === 'function' && ops.length > BATCH_SIZE) {
+                            onProgress(`Yükleniyor (${Math.min(start + chunk.length, ops.length)}/${ops.length})...`);
+                        }
+                        const batch = db.batch();
+                        chunk.forEach(op => {
+                            if (op.type === 'delete') batch.delete(op.ref);
+                            else batch.set(op.ref, op.data);
+                        });
+                        await batch.commit();
+                    }
+
+                    await docRef.set(mainPayload);
+                    return { ...mainPayload, state: record.state };
                 }
+
                 const idb = await openIndexedDb();
                 return new Promise((resolve, reject) => {
                     const tx = idb.transaction(IDB_STORE, 'readwrite');
@@ -2232,7 +2343,15 @@
             async remove(id) {
                 const db = await getFirebaseDb();
                 if (db) {
-                    await db.collection(FIRESTORE_COLLECTION).doc(id).delete();
+                    const docRef = db.collection(FIRESTORE_COLLECTION).doc(id);
+                    const imgSnap = await docRef.collection('images').get();
+                    const BATCH_SIZE = 200;
+                    for (let start = 0; start < imgSnap.docs.length; start += BATCH_SIZE) {
+                        const batch = db.batch();
+                        imgSnap.docs.slice(start, start + BATCH_SIZE).forEach(d => batch.delete(d.ref));
+                        await batch.commit();
+                    }
+                    await docRef.delete();
                     return;
                 }
                 const idb = await openIndexedDb();
@@ -2309,6 +2428,71 @@
             });
 
             return canvas.toDataURL('image/jpeg', 0.78);
+        }
+
+        function toFirestoreSafeDocId(rawId, fallbackIndex = 0) {
+            const cleaned = String(rawId || `img_${fallbackIndex}`)
+                .replace(/[/#?\s]+/g, '_')
+                .slice(0, 120);
+            if (!cleaned || cleaned === '.' || cleaned === '..') {
+                return `img_${fallbackIndex}_${Date.now()}`;
+            }
+            return cleaned;
+        }
+
+        function encodeImageToBestFormat(canvas, quality = 0.78) {
+            try {
+                const webp = canvas.toDataURL('image/webp', quality);
+                if (webp && webp.startsWith('data:image/webp')) {
+                    return webp;
+                }
+            } catch (_) {}
+            return canvas.toDataURL('image/jpeg', quality);
+        }
+
+        function compressDataUrlOnce(src, maxDim = 512, quality = 0.78) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = () => {
+                    const longest = Math.max(1, img.width, img.height);
+                    const scale = Math.min(1, maxDim / longest);
+                    const w = Math.max(1, Math.round(img.width * scale));
+                    const h = Math.max(1, Math.round(img.height * scale));
+                    const c = document.createElement('canvas');
+                    c.width = w;
+                    c.height = h;
+                    const ctx = c.getContext('2d');
+                    ctx.fillStyle = '#0f1115';
+                    ctx.fillRect(0, 0, w, h);
+                    ctx.drawImage(img, 0, 0, w, h);
+                    resolve(encodeImageToBestFormat(c, quality));
+                };
+                img.onerror = () => resolve(src);
+                img.src = src;
+            });
+        }
+
+        async function compressImageForOnline(src, maxDim = 512, quality = 0.78) {
+            if (typeof src !== 'string' || !src.startsWith('data:image/')) {
+                return src;
+            }
+            // Çok küçük SVG veya GIF dosyalarını bozmamak için olduğu gibi koru
+            if (src.startsWith('data:image/svg+xml') || (src.startsWith('data:image/gif') && src.length < 300000)) {
+                return src;
+            }
+            // Zaten küçükse tekrar sıkıştırmadan bırak
+            if (src.length < 45000) {
+                return src;
+            }
+            let result = await compressDataUrlOnce(src, maxDim, quality);
+            // Hâlâ tek belge sınırına yaklaşıyorsa bir kademe daha küçült
+            if (result.length > 750000) {
+                result = await compressDataUrlOnce(src, 360, 0.65);
+            }
+            if (result.length > 850000) {
+                result = await compressDataUrlOnce(src, 256, 0.55);
+            }
+            return result.length < src.length ? result : src;
         }
 
         function resizeDataUrl(dataUrl, maxWidth = 640, quality = 0.72) {
@@ -2448,7 +2632,9 @@
                     updatedAt: now
                 };
 
-                await OnlineStorage.save(record);
+                await OnlineStorage.save(record, (statusText) => {
+                    btn.innerHTML = `<span class="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span><span>${escapeHtml(statusText)}</span>`;
+                });
                 currentOnlineListId = recordId;
                 currentOnlineListName = listName;
                 mainTitleEl.textContent = listName;
@@ -2602,14 +2788,18 @@
             }).join('');
         }
 
-        function openSavedOnlineList(id) {
+        async function openSavedOnlineList(id) {
             const item = cachedOnlineLists.find(x => x.id === id);
             if (!item || !item.state) {
                 showToast('Liste verisi bulunamadı.', true);
                 return;
             }
             try {
-                applyLoadedListData({ title: item.title, state: item.state }, { id: item.id });
+                if (isFirebaseConfigured() && Number(item.storageVersion) >= 2 && Number(item.imageCount) > 0) {
+                    showToast(`"${item.title}" yükleniyor...`);
+                }
+                const loadedState = await OnlineStorage.load(item);
+                applyLoadedListData({ title: item.title, state: loadedState }, { id: item.id });
                 closeOnlineListsModal();
                 showToast(`"${item.title}" açıldı!`);
             } catch (err) {
