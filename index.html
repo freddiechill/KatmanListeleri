@@ -736,18 +736,64 @@
                     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" x2="15" y1="20" y2="20"/><line x1="12" x2="12" y1="4" y2="20"/></svg>
                 </button>
 
-                <!-- 2. Listeyi Yükle (.json) -->
-                <label class="cursor-pointer bg-teal-600 hover:bg-teal-500 transition-colors h-8 sm:h-[34px] px-2.5 sm:px-3 rounded-lg flex items-center justify-center gap-1 font-medium shadow-md" title="Daha önce kaydettiğin listeyi yükle">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>
-                    Aç
-                    <input type="file" id="jsonInput" accept=".json" class="hidden">
-                </label>
+                <!-- 2. Aç (Online Kayıtlı Listeler / JSON Dosyası Yükle) -->
+                <div id="openMenuWrapper" class="relative">
+                    <button id="openMenuBtn" type="button" onclick="toggleHeaderDropdown('openDropdownMenu', event)" aria-haspopup="true" aria-expanded="false" class="bg-teal-600 hover:bg-teal-500 transition-colors h-8 sm:h-[34px] px-2.5 sm:px-3 rounded-lg flex items-center justify-center gap-1 font-medium shadow-md" title="Kayıtlı listeyi aç">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>
+                        Aç
+                        <svg class="w-3 h-3 opacity-80 ml-0.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                    </button>
+                    <div id="openDropdownMenu" class="hidden absolute right-0 sm:left-0 sm:right-auto mt-2 w-56 bg-[#1a1d24] border border-gray-700 rounded-xl shadow-2xl z-[10100] overflow-hidden py-1">
+                        <button type="button" onclick="openOnlineListsModal(); closeHeaderDropdowns();" class="w-full px-3.5 py-2.5 text-left hover:bg-gray-800 transition-colors flex items-center gap-2.5 text-gray-100">
+                            <span class="w-7 h-7 rounded-lg bg-teal-600/20 text-teal-400 flex items-center justify-center flex-shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+                            </span>
+                            <span class="flex flex-col leading-tight">
+                                <span class="text-xs font-medium text-white">Online Listeler</span>
+                                <span class="text-[10px] text-gray-400 mt-0.5">Kayıtlı listeleri önizle ve aç</span>
+                            </span>
+                        </button>
+                        <label class="cursor-pointer w-full px-3.5 py-2.5 text-left hover:bg-gray-800 transition-colors flex items-center gap-2.5 text-gray-100 border-t border-gray-800" onclick="closeHeaderDropdowns()">
+                            <span class="w-7 h-7 rounded-lg bg-blue-600/20 text-blue-400 flex items-center justify-center flex-shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                            </span>
+                            <span class="flex flex-col leading-tight">
+                                <span class="text-xs font-medium text-white">Dosya Yükle (.json)</span>
+                                <span class="text-[10px] text-gray-400 mt-0.5">Bilgisayardan JSON dosyası aç</span>
+                            </span>
+                            <input type="file" id="jsonInput" accept=".json" class="hidden">
+                        </label>
+                    </div>
+                </div>
 
-                <!-- 3. Listeyi Kaydet (.json) -->
-                <button type="button" onclick="exportJSON()" class="bg-indigo-600 hover:bg-indigo-500 transition-colors h-8 sm:h-[34px] px-2.5 sm:px-3 rounded-lg flex items-center justify-center gap-1 font-medium shadow-md" title="Listeyi dosya olarak kaydet">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-                    Kaydet
-                </button>
+                <!-- 3. Kaydet (Online Siteye Kaydet / JSON İndir) -->
+                <div id="saveMenuWrapper" class="relative">
+                    <button id="saveMenuBtn" type="button" onclick="toggleHeaderDropdown('saveDropdownMenu', event)" aria-haspopup="true" aria-expanded="false" class="bg-indigo-600 hover:bg-indigo-500 transition-colors h-8 sm:h-[34px] px-2.5 sm:px-3 rounded-lg flex items-center justify-center gap-1 font-medium shadow-md" title="Listeyi kaydet">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                        Kaydet
+                        <svg class="w-3 h-3 opacity-80 ml-0.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                    </button>
+                    <div id="saveDropdownMenu" class="hidden absolute right-0 sm:left-0 sm:right-auto mt-2 w-56 bg-[#1a1d24] border border-gray-700 rounded-xl shadow-2xl z-[10100] overflow-hidden py-1">
+                        <button type="button" onclick="openOnlineSaveModal(); closeHeaderDropdowns();" class="w-full px-3.5 py-2.5 text-left hover:bg-gray-800 transition-colors flex items-center gap-2.5 text-gray-100">
+                            <span class="w-7 h-7 rounded-lg bg-indigo-600/20 text-indigo-400 flex items-center justify-center flex-shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/><path d="m9 15 3-3 3 3"/><path d="M12 12v6"/></svg>
+                            </span>
+                            <span class="flex flex-col leading-tight">
+                                <span class="text-xs font-medium text-white">Online Kaydet</span>
+                                <span class="text-[10px] text-gray-400 mt-0.5">Siteye önizlemeyle kaydet</span>
+                            </span>
+                        </button>
+                        <button type="button" onclick="exportJSON(); closeHeaderDropdowns();" class="w-full px-3.5 py-2.5 text-left hover:bg-gray-800 transition-colors flex items-center gap-2.5 text-gray-100 border-t border-gray-800">
+                            <span class="w-7 h-7 rounded-lg bg-emerald-600/20 text-emerald-400 flex items-center justify-center flex-shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                            </span>
+                            <span class="flex flex-col leading-tight">
+                                <span class="text-xs font-medium text-white">JSON İndir</span>
+                                <span class="text-[10px] text-gray-400 mt-0.5">Dosya olarak bilgisayara indir</span>
+                            </span>
+                        </button>
+                    </div>
+                </div>
 
                 <!-- 4. Resim Yükle -->
                 <label class="cursor-pointer bg-blue-600 hover:bg-blue-500 transition-colors h-8 sm:h-[34px] px-2.5 sm:px-3 rounded-lg flex items-center justify-center gap-1 font-medium shadow-md" title="Yeni fotoğraflar yükle">
@@ -858,6 +904,103 @@
         <span class="text-gray-400 pl-1.5 border-l border-white/10 flex items-center">
             <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
         </span>
+    </div>
+
+    <!-- Online Kaydetme Modalı -->
+    <div id="onlineSaveModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[10400] hidden items-center justify-center p-4 opacity-0 transition-opacity duration-200">
+        <div class="bg-[#1a1d24] border border-gray-700 rounded-3xl w-full max-w-md shadow-2xl overflow-hidden transform scale-95 transition-transform duration-200" id="onlineSaveModalContent">
+            <div class="px-6 py-4 border-b border-gray-800 flex justify-between items-center">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-8 h-8 rounded-xl bg-indigo-600/20 text-indigo-400 flex items-center justify-center flex-shrink-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/><path d="m9 15 3-3 3 3"/><path d="M12 12v6"/></svg>
+                    </span>
+                    <div class="min-w-0">
+                        <h2 class="text-base font-semibold text-white leading-tight">Online Kaydet</h2>
+                        <span id="onlineSaveStorageLabel" class="text-[11px] text-gray-400">Önizleme hazırlanıyor...</span>
+                    </div>
+                </div>
+                <button type="button" onclick="closeOnlineSaveModal()" class="text-gray-400 hover:text-white transition-colors bg-gray-800 hover:bg-gray-700 p-2 rounded-xl" aria-label="Kapat">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+            <div class="p-6 flex flex-col gap-4">
+                <div class="rounded-2xl overflow-hidden border border-gray-800 bg-[#0f1115] aspect-video flex items-center justify-center relative">
+                    <img id="onlineSavePreviewImg" alt="Liste önizlemesi" class="w-full h-full object-contain hidden">
+                    <div id="onlineSavePreviewLoader" class="flex flex-col items-center gap-2 text-gray-400 text-xs">
+                        <div class="w-5 h-5 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+                        <span>Önizleme oluşturuluyor...</span>
+                    </div>
+                </div>
+                <div>
+                    <label for="onlineSaveNameInput" class="block text-xs font-medium text-gray-400 mb-1.5">Liste Adı</label>
+                    <input type="text" id="onlineSaveNameInput" maxlength="80" placeholder="Örn: En İyi Filmlerim" class="w-full bg-gray-900 border border-gray-700 focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none transition-colors">
+                </div>
+                <div id="onlineSaveMeta" class="flex items-center justify-between text-xs text-gray-400 bg-gray-900/60 border border-gray-800 rounded-xl px-3.5 py-2">
+                    <span id="onlineSaveStats">0 katman · 0 görsel</span>
+                    <span id="onlineSaveModeBadge" class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-indigo-500/20 text-indigo-300">Hazır</span>
+                </div>
+                <label id="onlineSaveOverwriteRow" class="hidden items-center gap-2 text-xs text-gray-300 cursor-pointer select-none">
+                    <input type="checkbox" id="onlineSaveOverwriteCheck" checked class="accent-indigo-500 w-3.5 h-3.5 rounded">
+                    <span>Mevcut kaydı güncelle (<span id="onlineSaveOverwriteName" class="text-white font-medium"></span>)</span>
+                </label>
+                <div class="flex justify-end gap-2 pt-1">
+                    <button type="button" onclick="closeOnlineSaveModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-gray-800 transition-colors">İptal</button>
+                    <button id="onlineSaveConfirmBtn" type="button" onclick="confirmOnlineSave()" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl text-sm font-medium shadow-lg shadow-indigo-900/50 transition-all active:scale-95 flex items-center gap-2">
+                        <span>Kaydet</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Online Kayıtlı Listeler Galerisi Modalı -->
+    <div id="onlineListsModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[10400] hidden items-center justify-center p-4 opacity-0 transition-opacity duration-200">
+        <div class="bg-[#1a1d24] border border-gray-700 rounded-3xl w-full max-w-4xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden transform scale-95 transition-transform duration-200" id="onlineListsModalContent">
+            <div class="px-6 py-4 border-b border-gray-800 flex justify-between items-center gap-3 flex-shrink-0">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-9 h-9 rounded-xl bg-teal-600/20 text-teal-400 flex items-center justify-center flex-shrink-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+                    </span>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h2 class="text-lg font-semibold text-white leading-tight">Online Kayıtlı Listeler</h2>
+                            <span id="onlineListsStorageBadge" class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-gray-800 text-gray-300 border border-gray-700">Yükleniyor</span>
+                        </div>
+                        <p id="onlineListsSubtitle" class="text-xs text-gray-400 mt-0.5 truncate">Kayıtlı katman listelerine tıklayarak açabilirsiniz.</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeOnlineListsModal()" class="text-gray-400 hover:text-white transition-colors bg-gray-800 hover:bg-gray-700 p-2 rounded-xl flex-shrink-0" aria-label="Kapat">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+            <div class="px-6 py-3 border-b border-gray-800/80 flex flex-col sm:flex-row gap-2.5 sm:items-center justify-between bg-[#151820] flex-shrink-0">
+                <div class="relative flex-1 max-w-md">
+                    <svg class="w-4 h-4 text-gray-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    <input type="text" id="onlineListsSearch" oninput="renderOnlineListsGrid()" placeholder="Liste adına göre ara..." class="w-full bg-gray-900 border border-gray-700/80 focus:border-teal-500 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none transition-colors">
+                </div>
+                <div class="flex items-center gap-2">
+                    <span id="onlineListsCount" class="text-xs text-gray-400">0 kayıt</span>
+                    <button type="button" onclick="refreshOnlineLists()" class="px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-medium transition-colors flex items-center gap-1.5" title="Listeyi yenile">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                        Yenile
+                    </button>
+                </div>
+            </div>
+            <div class="p-6 overflow-y-auto flex-1 min-h-[260px]" id="onlineListsBody">
+                <div id="onlineListsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                <div id="onlineListsEmpty" class="hidden flex-col items-center justify-center text-center py-12 text-gray-400">
+                    <div class="w-14 h-14 rounded-2xl bg-gray-800/80 border border-gray-700 flex items-center justify-center mb-3 text-gray-500">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+                    </div>
+                    <p class="text-sm font-medium text-gray-300">Henüz kayıtlı katman listesi yok</p>
+                    <p class="text-xs text-gray-500 mt-1">Üst menüden <strong class="text-gray-300">Kaydet → Online Kaydet</strong> seçeneğini kullanabilirsiniz.</p>
+                </div>
+                <div id="onlineListsLoading" class="hidden flex-col items-center justify-center py-14 text-gray-400 text-xs gap-2.5">
+                    <div class="w-6 h-6 border-2 border-teal-500 border-t-transparent rounded-full animate-spin"></div>
+                    <span>Kayıtlı listeler yükleniyor...</span>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- Ayarlar Modalı -->
@@ -1738,11 +1881,16 @@
                     closeRenameModal();
                 } else if (!document.getElementById('settingsModal').classList.contains('hidden')) {
                     closeModal();
+                } else if (!document.getElementById('onlineSaveModal').classList.contains('hidden')) {
+                    closeOnlineSaveModal();
+                } else if (!document.getElementById('onlineListsModal').classList.contains('hidden')) {
+                    closeOnlineListsModal();
                 } else if (!document.getElementById('textModal').classList.contains('hidden')) {
                     closeTextModal();
                 } else if (poolSearchOpen) {
                     setPoolSearchOpen(false);
                 }
+                closeHeaderDropdowns();
                 hideContextMenu();
                 hideImageTooltip();
                 return;
@@ -1815,6 +1963,41 @@
             }
         }
 
+        function applyLoadedListData(data, onlineMeta = null) {
+            if (!data || !data.state || !Array.isArray(data.state.tiers) || !Array.isArray(data.state.images)) {
+                throw new Error('Geçersiz JSON formatı');
+            }
+            const validTiers = data.state.tiers
+                .filter(t => t && typeof t.id === 'string' && typeof t.name === 'string')
+                .map((t, idx) => ({
+                    id: t.id || `t_${Date.now()}_${idx}`,
+                    name: t.name,
+                    color: typeof t.color === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(t.color) ? t.color : '#6366f1'
+                }));
+            if (validTiers.length === 0) throw new Error('En az bir katman gerekli');
+
+            const tierIds = new Set(validTiers.map(t => t.id));
+            const validImages = data.state.images
+                .filter(img => img && typeof img.id === 'string' && typeof img.src === 'string')
+                .map(img => ({
+                    id: img.id,
+                    src: img.src,
+                    tierId: img.tierId === 'pool' || tierIds.has(img.tierId) ? img.tierId : 'pool',
+                    name: typeof img.name === 'string' ? img.name : ''
+                }));
+
+            state = { tiers: validTiers, images: validImages };
+            mainTitleEl.textContent = (typeof data.title === 'string' && data.title.trim()) ? data.title.trim() : 'Benim Katman Listem';
+            if (onlineMeta && onlineMeta.id) {
+                currentOnlineListId = onlineMeta.id;
+                currentOnlineListName = mainTitleEl.textContent;
+            } else {
+                currentOnlineListId = null;
+                currentOnlineListName = '';
+            }
+            renderAll();
+        }
+
         const jsonInput = document.getElementById('jsonInput');
         if (jsonInput) {
             jsonInput.addEventListener('change', function (e) {
@@ -1825,31 +2008,7 @@
                 reader.onload = (event) => {
                     try {
                         const data = JSON.parse(String(event.target.result || ''));
-                        if (!data || !data.state || !Array.isArray(data.state.tiers) || !Array.isArray(data.state.images)) {
-                            throw new Error('Geçersiz JSON formatı');
-                        }
-                        const validTiers = data.state.tiers
-                            .filter(t => t && typeof t.id === 'string' && typeof t.name === 'string')
-                            .map((t, idx) => ({
-                                id: t.id || `t_${Date.now()}_${idx}`,
-                                name: t.name,
-                                color: typeof t.color === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(t.color) ? t.color : '#6366f1'
-                            }));
-                        if (validTiers.length === 0) throw new Error('En az bir katman gerekli');
-
-                        const tierIds = new Set(validTiers.map(t => t.id));
-                        const validImages = data.state.images
-                            .filter(img => img && typeof img.id === 'string' && typeof img.src === 'string')
-                            .map(img => ({
-                                id: img.id,
-                                src: img.src,
-                                tierId: img.tierId === 'pool' || tierIds.has(img.tierId) ? img.tierId : 'pool',
-                                name: typeof img.name === 'string' ? img.name : ''
-                            }));
-
-                        state = { tiers: validTiers, images: validImages };
-                        mainTitleEl.textContent = (typeof data.title === 'string' && data.title.trim()) ? data.title.trim() : 'Benim Katman Listem';
-                        renderAll();
+                        applyLoadedListData(data, null);
                         showToast("Liste başarıyla yüklendi!");
                     } catch (err) {
                         console.error("Yükleme Hatası:", err);
@@ -1859,6 +2018,645 @@
                 reader.onerror = () => showToast("Dosya okunurken bir sorun oluştu.", true);
                 reader.readAsText(file);
                 this.value = '';
+            });
+        }
+
+        // --- ÜST MENÜ AÇILIR LİSTELERİ (AÇ / KAYDET) ---
+        function closeHeaderDropdowns() {
+            ['openDropdownMenu', 'saveDropdownMenu'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
+            });
+            const openBtn = document.getElementById('openMenuBtn');
+            const saveBtn = document.getElementById('saveMenuBtn');
+            if (openBtn) openBtn.setAttribute('aria-expanded', 'false');
+            if (saveBtn) saveBtn.setAttribute('aria-expanded', 'false');
+        }
+
+        function toggleHeaderDropdown(menuId, event) {
+            if (event) event.stopPropagation();
+            const menu = document.getElementById(menuId);
+            if (!menu) return;
+            const willOpen = menu.classList.contains('hidden');
+            closeHeaderDropdowns();
+            hideContextMenu();
+            if (willOpen) {
+                menu.classList.remove('hidden');
+                const btn = menuId === 'openDropdownMenu'
+                    ? document.getElementById('openMenuBtn')
+                    : document.getElementById('saveMenuBtn');
+                if (btn) btn.setAttribute('aria-expanded', 'true');
+            }
+        }
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('#openMenuWrapper') && !e.target.closest('#saveMenuWrapper')) {
+                closeHeaderDropdowns();
+            }
+        });
+
+        // --- ONLİNE KAYDETME VE GALERİ (Firebase Firestore + IndexedDB Yedeği) ---
+        // Gerçek çok cihazlı/herkese açık online kayıt için Firebase Console'dan
+        // aldığınız Firestore ayarlarını aşağıdaki alana yapıştırmanız yeterlidir.
+        // Boş bırakıldığında sistem otomatik olarak tarayıcı içi IndexedDB ile
+        // hemen çalışmaya devam eder (önizleme görselli galeri dahil).
+        const FIREBASE_CONFIG = {
+            apiKey: "AIzaSyAVTaHupbmGfEnkif3uBoxeikOToUm_ELQ",
+            authDomain: "katmanlist.firebaseapp.com",
+            projectId: "katmanlist",
+            storageBucket: "katmanlist.firebasestorage.app",
+            messagingSenderId: "501139286645",
+            appId: "1:501139286645:web:688a11ef8debdbf811a63c"
+        };
+        const FIRESTORE_COLLECTION = 'tier_lists';
+        const IDB_NAME = 'KatmanListOnlineDB';
+        const IDB_STORE = 'tierLists';
+        const IDB_VERSION = 1;
+
+        let currentOnlineListId = null;
+        let currentOnlineListName = '';
+        let cachedOnlineLists = [];
+        let pendingSavePreviewDataUrl = '';
+        let pendingDeleteId = null;
+        let pendingDeleteTimer = null;
+        let firebaseDbInstance = null;
+        let firebaseInitPromise = null;
+
+        function isFirebaseConfigured() {
+            return Boolean(
+                FIREBASE_CONFIG &&
+                typeof FIREBASE_CONFIG.apiKey === 'string' && FIREBASE_CONFIG.apiKey.trim() &&
+                typeof FIREBASE_CONFIG.projectId === 'string' && FIREBASE_CONFIG.projectId.trim()
+            );
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function formatTurkishDate(isoOrMs) {
+            if (!isoOrMs) return '';
+            const d = new Date(isoOrMs);
+            if (isNaN(d.getTime())) return '';
+            return d.toLocaleString('tr-TR', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        function loadExternalScript(src) {
+            return new Promise((resolve, reject) => {
+                if (document.querySelector(`script[src="${src}"]`)) {
+                    resolve();
+                    return;
+                }
+                const s = document.createElement('script');
+                s.src = src;
+                s.async = true;
+                s.onload = () => resolve();
+                s.onerror = () => reject(new Error('Script yüklenemedi: ' + src));
+                document.head.appendChild(s);
+            });
+        }
+
+        async function getFirebaseDb() {
+            if (!isFirebaseConfigured()) return null;
+            if (firebaseDbInstance) return firebaseDbInstance;
+            if (firebaseInitPromise) return firebaseInitPromise;
+
+            firebaseInitPromise = (async () => {
+                if (typeof window.firebase === 'undefined') {
+                    await loadExternalScript('https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js');
+                    await loadExternalScript('https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js');
+                }
+                if (!window.firebase.apps || window.firebase.apps.length === 0) {
+                    window.firebase.initializeApp(FIREBASE_CONFIG);
+                }
+                firebaseDbInstance = window.firebase.firestore();
+                return firebaseDbInstance;
+            })();
+
+            try {
+                return await firebaseInitPromise;
+            } catch (err) {
+                firebaseInitPromise = null;
+                console.error('Firebase başlatılamadı:', err);
+                throw err;
+            }
+        }
+
+        function openIndexedDb() {
+            return new Promise((resolve, reject) => {
+                if (!window.indexedDB) {
+                    reject(new Error('Tarayıcı IndexedDB desteklemiyor'));
+                    return;
+                }
+                const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+                req.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains(IDB_STORE)) {
+                        const store = db.createObjectStore(IDB_STORE, { keyPath: 'id' });
+                        store.createIndex('updatedAt', 'updatedAt', { unique: false });
+                    }
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        const OnlineStorage = {
+            getModeLabel() {
+                return isFirebaseConfigured() ? 'Online · Firebase' : 'Yerel Depolama (IndexedDB)';
+            },
+            async list() {
+                const db = await getFirebaseDb();
+                if (db) {
+                    const snap = await db.collection(FIRESTORE_COLLECTION).orderBy('updatedAt', 'desc').get();
+                    return snap.docs.map(doc => {
+                        const d = doc.data() || {};
+                        return {
+                            id: doc.id,
+                            title: d.title || 'İsimsiz Liste',
+                            preview: d.preview || '',
+                            tierCount: Number(d.tierCount) || (d.state && Array.isArray(d.state.tiers) ? d.state.tiers.length : 0),
+                            imageCount: Number(d.imageCount) || (d.state && Array.isArray(d.state.images) ? d.state.images.length : 0),
+                            state: d.state || null,
+                            updatedAt: Number(d.updatedAt) || 0,
+                            createdAt: Number(d.createdAt) || 0
+                        };
+                    });
+                }
+                const idb = await openIndexedDb();
+                return new Promise((resolve, reject) => {
+                    const tx = idb.transaction(IDB_STORE, 'readonly');
+                    const store = tx.objectStore(IDB_STORE);
+                    const req = store.getAll();
+                    req.onsuccess = () => {
+                        const rows = Array.isArray(req.result) ? req.result : [];
+                        rows.sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
+                        resolve(rows);
+                    };
+                    req.onerror = () => reject(req.error);
+                });
+            },
+            async save(record) {
+                const db = await getFirebaseDb();
+                if (db) {
+                    const payload = { ...record };
+                    const serializedSize = new Blob([JSON.stringify(payload)]).size;
+                    if (serializedSize > 950 * 1024) {
+                        const err = new Error('Liste görselleri çok büyük olduğu için 1 MB online kayıt sınırını aşıyor. JSON İndir seçeneğini kullanabilir veya daha az/küçük görsel ekleyebilirsiniz.');
+                        err.code = 'SIZE_LIMIT';
+                        throw err;
+                    }
+                    await db.collection(FIRESTORE_COLLECTION).doc(record.id).set(payload);
+                    return record;
+                }
+                const idb = await openIndexedDb();
+                return new Promise((resolve, reject) => {
+                    const tx = idb.transaction(IDB_STORE, 'readwrite');
+                    const store = tx.objectStore(IDB_STORE);
+                    const req = store.put(record);
+                    req.onsuccess = () => resolve(record);
+                    req.onerror = () => reject(req.error);
+                });
+            },
+            async remove(id) {
+                const db = await getFirebaseDb();
+                if (db) {
+                    await db.collection(FIRESTORE_COLLECTION).doc(id).delete();
+                    return;
+                }
+                const idb = await openIndexedDb();
+                return new Promise((resolve, reject) => {
+                    const tx = idb.transaction(IDB_STORE, 'readwrite');
+                    const store = tx.objectStore(IDB_STORE);
+                    const req = store.delete(id);
+                    req.onsuccess = () => resolve();
+                    req.onerror = () => reject(req.error);
+                });
+            }
+        };
+
+        // Görsel önizleme üretimi (html-to-image + Canvas yedeği)
+        function drawFallbackPreviewCanvas(titleText, currentState) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 640;
+            canvas.height = 360;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#0f1115';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Başlık şeridi
+            ctx.fillStyle = '#1a1d24';
+            ctx.fillRect(18, 18, 604, 324);
+            ctx.strokeStyle = '#2d3340';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(18, 18, 604, 324);
+
+            ctx.fillStyle = '#f3f4f6';
+            ctx.font = '600 18px Rubik, sans-serif';
+            ctx.fillText((titleText || 'Benim Katman Listem').slice(0, 42), 34, 48);
+
+            const tiers = Array.isArray(currentState.tiers) ? currentState.tiers.slice(0, 6) : [];
+            const startY = 66;
+            const availH = 260;
+            const rowGap = 6;
+            const rowH = tiers.length > 0 ? Math.min(48, Math.floor((availH - rowGap * (tiers.length - 1)) / tiers.length)) : 40;
+
+            tiers.forEach((t, idx) => {
+                const y = startY + idx * (rowH + rowGap);
+                // Katman rengi etiketi
+                ctx.fillStyle = t.color || '#6366f1';
+                ctx.fillRect(34, y, 64, rowH);
+                ctx.fillStyle = '#111827';
+                ctx.font = '700 15px Rubik, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText((t.name || '?').slice(0, 6), 66, y + rowH / 2);
+
+                // Satır arka planı
+                ctx.fillStyle = '#111318';
+                ctx.fillRect(102, y, 504, rowH);
+
+                // Bu katmandaki görsel sayısı kadar minik kutu
+                const tierImgs = (currentState.images || []).filter(i => i.tierId === t.id);
+                const maxBoxes = Math.min(tierImgs.length, 10);
+                const boxSize = Math.max(18, rowH - 8);
+                for (let b = 0; b < maxBoxes; b++) {
+                    ctx.fillStyle = '#2a303c';
+                    ctx.fillRect(108 + b * (boxSize + 5), y + 4, boxSize, boxSize);
+                    ctx.strokeStyle = '#3f4756';
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(108 + b * (boxSize + 5), y + 4, boxSize, boxSize);
+                }
+                if (tierImgs.length > 10) {
+                    ctx.fillStyle = '#9ca3af';
+                    ctx.font = '500 11px Rubik, sans-serif';
+                    ctx.textAlign = 'left';
+                    ctx.fillText(`+${tierImgs.length - 10}`, 108 + 10 * (boxSize + 5) + 4, y + rowH / 2);
+                }
+                ctx.textAlign = 'left';
+            });
+
+            return canvas.toDataURL('image/jpeg', 0.78);
+        }
+
+        function resizeDataUrl(dataUrl, maxWidth = 640, quality = 0.72) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = () => {
+                    const scale = Math.min(1, maxWidth / Math.max(1, img.width));
+                    const w = Math.max(1, Math.round(img.width * scale));
+                    const h = Math.max(1, Math.round(img.height * scale));
+                    const c = document.createElement('canvas');
+                    c.width = w;
+                    c.height = h;
+                    const ctx = c.getContext('2d');
+                    ctx.fillStyle = '#0f1115';
+                    ctx.fillRect(0, 0, w, h);
+                    ctx.drawImage(img, 0, 0, w, h);
+                    resolve(c.toDataURL('image/jpeg', quality));
+                };
+                img.onerror = () => resolve(dataUrl);
+                img.src = dataUrl;
+            });
+        }
+
+        async function generatePreviewThumbnail() {
+            const titleText = mainTitleEl.innerText.trim() || 'Benim Katman Listem';
+            const container = document.getElementById('tierList');
+            if (typeof htmlToImage !== 'undefined' && container) {
+                try {
+                    const rawPng = await htmlToImage.toJpeg(container, {
+                        backgroundColor: '#0f1115',
+                        pixelRatio: 1,
+                        quality: 0.78,
+                        skipFonts: true
+                    });
+                    return await resizeDataUrl(rawPng, 640, 0.72);
+                } catch (err) {
+                    console.warn('Önizleme html-to-image ile alınamadı, canvas yedeği kullanılıyor:', err);
+                }
+            }
+            return drawFallbackPreviewCanvas(titleText, state);
+        }
+
+        // --- ONLINE KAYDET MODALI ---
+        async function openOnlineSaveModal() {
+            const modal = document.getElementById('onlineSaveModal');
+            const content = document.getElementById('onlineSaveModalContent');
+            const nameInput = document.getElementById('onlineSaveNameInput');
+            const statsEl = document.getElementById('onlineSaveStats');
+            const storageLabel = document.getElementById('onlineSaveStorageLabel');
+            const badgeEl = document.getElementById('onlineSaveModeBadge');
+            const previewImg = document.getElementById('onlineSavePreviewImg');
+            const previewLoader = document.getElementById('onlineSavePreviewLoader');
+            const overwriteRow = document.getElementById('onlineSaveOverwriteRow');
+            const overwriteCheck = document.getElementById('onlineSaveOverwriteCheck');
+            const overwriteName = document.getElementById('onlineSaveOverwriteName');
+
+            const currentTitle = mainTitleEl.innerText.trim() || 'Benim Katman Listem';
+            nameInput.value = currentTitle;
+            statsEl.textContent = `${state.tiers.length} katman · ${state.images.length} görsel`;
+            storageLabel.textContent = OnlineStorage.getModeLabel();
+
+            if (isFirebaseConfigured()) {
+                badgeEl.textContent = 'Bulut';
+                badgeEl.className = 'px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/20 text-emerald-300';
+            } else {
+                badgeEl.textContent = 'Yerel Önbellek';
+                badgeEl.className = 'px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-500/20 text-amber-300';
+            }
+
+            if (currentOnlineListId) {
+                overwriteRow.classList.remove('hidden');
+                overwriteRow.classList.add('flex');
+                overwriteCheck.checked = true;
+                overwriteName.textContent = currentOnlineListName || currentTitle;
+            } else {
+                overwriteRow.classList.add('hidden');
+                overwriteRow.classList.remove('flex');
+            }
+
+            pendingSavePreviewDataUrl = '';
+            previewImg.classList.add('hidden');
+            previewLoader.classList.remove('hidden');
+
+            setModalVisibility(modal, true);
+            requestAnimationFrame(() => {
+                modal.classList.remove('opacity-0');
+                content.classList.remove('scale-95');
+                nameInput.focus();
+                nameInput.select();
+            });
+
+            const thumb = await generatePreviewThumbnail();
+            pendingSavePreviewDataUrl = thumb;
+            previewImg.src = thumb;
+            previewImg.classList.remove('hidden');
+            previewLoader.classList.add('hidden');
+        }
+
+        function closeOnlineSaveModal() {
+            const modal = document.getElementById('onlineSaveModal');
+            const content = document.getElementById('onlineSaveModalContent');
+            if (!modal || modal.classList.contains('hidden')) return;
+            modal.classList.add('opacity-0');
+            content.classList.add('scale-95');
+            setTimeout(() => setModalVisibility(modal, false), 200);
+        }
+
+        async function confirmOnlineSave() {
+            const btn = document.getElementById('onlineSaveConfirmBtn');
+            const nameInput = document.getElementById('onlineSaveNameInput');
+            const overwriteCheck = document.getElementById('onlineSaveOverwriteCheck');
+            const listName = (nameInput.value || '').trim() || 'Benim Katman Listem';
+
+            btn.disabled = true;
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<span class="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span><span>Kaydediliyor...</span>';
+
+            try {
+                if (!pendingSavePreviewDataUrl) {
+                    pendingSavePreviewDataUrl = await generatePreviewThumbnail();
+                }
+
+                const useOverwrite = Boolean(currentOnlineListId && overwriteCheck && overwriteCheck.checked);
+                const now = Date.now();
+                const recordId = useOverwrite
+                    ? currentOnlineListId
+                    : 'kl_' + now + '_' + Math.random().toString(36).slice(2, 8);
+
+                const record = {
+                    id: recordId,
+                    title: listName,
+                    state: JSON.parse(JSON.stringify(state)),
+                    preview: pendingSavePreviewDataUrl,
+                    tierCount: state.tiers.length,
+                    imageCount: state.images.length,
+                    createdAt: now,
+                    updatedAt: now
+                };
+
+                await OnlineStorage.save(record);
+                currentOnlineListId = recordId;
+                currentOnlineListName = listName;
+                mainTitleEl.textContent = listName;
+
+                closeOnlineSaveModal();
+                showToast(isFirebaseConfigured()
+                    ? 'Liste online olarak kaydedildi!'
+                    : 'Liste kaydedildi! (Önizlemeli galeriye eklendi)');
+            } catch (err) {
+                console.error('Online kaydetme hatası:', err);
+                showToast(err && err.message ? err.message : 'Liste kaydedilirken bir hata oluştu.', true);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+            }
+        }
+
+        // --- ONLINE LİSTELER GALERİSİ MODALI ---
+        async function openOnlineListsModal() {
+            const modal = document.getElementById('onlineListsModal');
+            const content = document.getElementById('onlineListsModalContent');
+            const searchInput = document.getElementById('onlineListsSearch');
+            const badge = document.getElementById('onlineListsStorageBadge');
+            const subtitle = document.getElementById('onlineListsSubtitle');
+
+            if (isFirebaseConfigured()) {
+                badge.textContent = 'Firebase · Çevrimiçi';
+                badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                subtitle.textContent = 'Siteye kaydedilmiş katman listeleri tüm cihazlarda görünür.';
+            } else {
+                badge.textContent = 'Yerel Önbellek (IndexedDB)';
+                badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-500/20 text-amber-300 border border-amber-500/30';
+                subtitle.textContent = 'Firebase bağlantısı yapıldığında tüm cihazlarda ortak çevrimiçi çalışır.';
+            }
+
+            if (searchInput) searchInput.value = '';
+            pendingDeleteId = null;
+
+            setModalVisibility(modal, true);
+            requestAnimationFrame(() => {
+                modal.classList.remove('opacity-0');
+                content.classList.remove('scale-95');
+            });
+
+            await refreshOnlineLists();
+        }
+
+        function closeOnlineListsModal() {
+            const modal = document.getElementById('onlineListsModal');
+            const content = document.getElementById('onlineListsModalContent');
+            if (!modal || modal.classList.contains('hidden')) return;
+            pendingDeleteId = null;
+            modal.classList.add('opacity-0');
+            content.classList.add('scale-95');
+            setTimeout(() => setModalVisibility(modal, false), 200);
+        }
+
+        async function refreshOnlineLists() {
+            const grid = document.getElementById('onlineListsGrid');
+            const empty = document.getElementById('onlineListsEmpty');
+            const loading = document.getElementById('onlineListsLoading');
+            const countEl = document.getElementById('onlineListsCount');
+
+            grid.innerHTML = '';
+            grid.classList.add('hidden');
+            empty.classList.add('hidden');
+            empty.classList.remove('flex');
+            loading.classList.remove('hidden');
+            loading.classList.add('flex');
+
+            try {
+                cachedOnlineLists = await OnlineStorage.list();
+                loading.classList.add('hidden');
+                loading.classList.remove('flex');
+                renderOnlineListsGrid();
+            } catch (err) {
+                console.error('Online listeler yüklenemedi:', err);
+                loading.classList.add('hidden');
+                loading.classList.remove('flex');
+                countEl.textContent = '0 kayıt';
+                empty.classList.remove('hidden');
+                empty.classList.add('flex');
+                showToast('Kayıtlı listeler alınırken bir hata oluştu.', true);
+            }
+        }
+
+        function renderOnlineListsGrid() {
+            const grid = document.getElementById('onlineListsGrid');
+            const empty = document.getElementById('onlineListsEmpty');
+            const countEl = document.getElementById('onlineListsCount');
+            const searchInput = document.getElementById('onlineListsSearch');
+            const q = (searchInput ? searchInput.value : '').trim().toLocaleLowerCase('tr-TR');
+
+            const filtered = q
+                ? cachedOnlineLists.filter(item => String(item.title || '').toLocaleLowerCase('tr-TR').includes(q))
+                : cachedOnlineLists;
+
+            countEl.textContent = `${filtered.length} kayıt`;
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                grid.classList.add('hidden');
+                empty.classList.remove('hidden');
+                empty.classList.add('flex');
+                return;
+            }
+
+            empty.classList.add('hidden');
+            empty.classList.remove('flex');
+            grid.classList.remove('hidden');
+
+            grid.innerHTML = filtered.map(item => {
+                const safeId = escapeHtml(item.id);
+                const safeTitle = escapeHtml(item.title || 'İsimsiz Liste');
+                const safeDate = escapeHtml(formatTurkishDate(item.updatedAt || item.createdAt));
+                const isConfirming = pendingDeleteId === item.id;
+                const previewHtml = item.preview
+                    ? `<img src="${item.preview}" alt="${safeTitle}" class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300">`
+                    : `<div class="w-full h-full flex items-center justify-center text-gray-600 text-xs">Önizleme yok</div>`;
+
+                return `
+                    <article class="group bg-[#12151c] border border-gray-800 hover:border-teal-500/60 rounded-2xl overflow-hidden flex flex-col transition-all duration-200 hover:shadow-xl hover:shadow-black/40">
+                        <button type="button" onclick="openSavedOnlineList('${safeId}')" class="relative aspect-video w-full bg-[#0f1115] overflow-hidden block text-left cursor-pointer" title="${safeTitle} listesini aç">
+                            ${previewHtml}
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-center pb-3">
+                                <span class="px-3 py-1 rounded-full bg-teal-600 text-white text-[11px] font-medium shadow-lg">Listeyi Aç</span>
+                            </div>
+                        </button>
+                        <div class="p-3.5 flex flex-col gap-2 flex-1">
+                            <button type="button" onclick="openSavedOnlineList('${safeId}')" class="text-left">
+                                <h3 class="text-sm font-semibold text-white truncate group-hover:text-teal-300 transition-colors" title="${safeTitle}">${safeTitle}</h3>
+                            </button>
+                            <div class="flex items-center justify-between text-[11px] text-gray-400">
+                                <span>${item.tierCount} katman · ${item.imageCount} görsel</span>
+                                <span class="truncate ml-2">${safeDate}</span>
+                            </div>
+                            <div class="flex items-center gap-2 pt-1 mt-auto">
+                                <button type="button" onclick="openSavedOnlineList('${safeId}')" class="flex-1 py-1.5 rounded-lg bg-teal-600/20 hover:bg-teal-600 text-teal-300 hover:text-white text-xs font-medium transition-colors">
+                                    Aç
+                                </button>
+                                <button type="button" onclick="deleteSavedOnlineList('${safeId}', event)" class="px-2.5 py-1.5 rounded-lg ${isConfirming ? 'bg-red-600 text-white' : 'bg-gray-800 hover:bg-red-600/20 text-gray-400 hover:text-red-300'} text-xs font-medium transition-colors flex items-center gap-1" title="${isConfirming ? 'Silmeyi onayla' : 'Listeyi sil'}">
+                                    ${isConfirming
+                                        ? '<span>Emin misin?</span>'
+                                        : '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>'
+                                    }
+                                </button>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function openSavedOnlineList(id) {
+            const item = cachedOnlineLists.find(x => x.id === id);
+            if (!item || !item.state) {
+                showToast('Liste verisi bulunamadı.', true);
+                return;
+            }
+            try {
+                applyLoadedListData({ title: item.title, state: item.state }, { id: item.id });
+                closeOnlineListsModal();
+                showToast(`"${item.title}" açıldı!`);
+            } catch (err) {
+                console.error('Online liste açma hatası:', err);
+                showToast('Liste açılırken bir hata oluştu.', true);
+            }
+        }
+
+        async function deleteSavedOnlineList(id, event) {
+            if (event) event.stopPropagation();
+            if (pendingDeleteId !== id) {
+                pendingDeleteId = id;
+                if (pendingDeleteTimer) clearTimeout(pendingDeleteTimer);
+                pendingDeleteTimer = setTimeout(() => {
+                    pendingDeleteId = null;
+                    renderOnlineListsGrid();
+                }, 4000);
+                renderOnlineListsGrid();
+                return;
+            }
+
+            pendingDeleteId = null;
+            if (pendingDeleteTimer) clearTimeout(pendingDeleteTimer);
+
+            try {
+                await OnlineStorage.remove(id);
+                cachedOnlineLists = cachedOnlineLists.filter(x => x.id !== id);
+                if (currentOnlineListId === id) {
+                    currentOnlineListId = null;
+                    currentOnlineListName = '';
+                }
+                renderOnlineListsGrid();
+                showToast('Kayıtlı liste silindi.');
+            } catch (err) {
+                console.error('Silme hatası:', err);
+                showToast('Liste silinirken bir hata oluştu.', true);
+            }
+        }
+
+        // Enter tuşu ile online kaydetme
+        const onlineSaveNameInputEl = document.getElementById('onlineSaveNameInput');
+        if (onlineSaveNameInputEl) {
+            onlineSaveNameInputEl.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    confirmOnlineSave();
+                }
             });
         }
 
